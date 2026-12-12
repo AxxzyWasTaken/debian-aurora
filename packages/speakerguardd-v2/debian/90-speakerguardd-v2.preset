@@ -1,5 +1,7 @@
 # speakerguardd v2 holds the speakers wherever its gate admits this Mac;
-# every unit checks that gate itself.
+# every unit checks that gate itself, except speakerguardd-v2-mic.service
+# which provisions only the built-in microphone graph.
 enable speakerguardd-v2.service
+enable speakerguardd-v2-mic.service
 enable speakerguardd-v2-seat.path
 enable speakerguardd-v2-sleep.service

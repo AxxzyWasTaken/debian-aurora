@@ -13,9 +13,10 @@ import re
 import sys
 from pathlib import Path
 
-UNITS = ['speakerguardd.service', 'speakerguardd-provision.service', 'speakerguardd-selfcheck.service',
-         'speakerguardd-switchtest.service', 'speakerguardd-seat.service', 'speakerguardd-seat.path',
-         'speakerguardd-session.service', 'speakerguardd-graph.service', 'speakerguardd-sleep.service']
+UNITS = ['speakerguardd.service', 'speakerguardd-provision.service', 'speakerguardd-mic.service',
+         'speakerguardd-selfcheck.service', 'speakerguardd-switchtest.service', 'speakerguardd-seat.service',
+         'speakerguardd-seat.path', 'speakerguardd-session.service', 'speakerguardd-graph.service',
+         'speakerguardd-sleep.service']
 
 
 def main():
@@ -65,6 +66,15 @@ def main():
          f'ExecStart={lx}/speakerguardd-provision sleep --unit speakerguardd-v2.service',
          f'ExecStop={lx}/speakerguardd-provision wake --unit speakerguardd-v2.service')
     must('speakerguardd-v2-session.service', f'ExecCondition={lx}/speakerguardd-provision is-seat')
+    # The standalone microphone unit (speakerguardd#362) has no speaker gate so
+    # built-in microphones and lid-close handling work on Macs whose speakers are held.
+    mic_text = (out / 'speakerguardd-v2-mic.service').read_text()
+    must('speakerguardd-v2-mic.service', 'Before=systemd-user-sessions.service',
+         f'ExecStart={lx}/speakerguardd-provision mic')
+    if not re.search(r'^After=.*\bspeakerguardd-v2-provision\.service\b', mic_text, re.M):
+        sys.exit('speakerguardd-v2-mic.service: missing After= speakerguardd-v2-provision.service')
+    if re.search(r'^ExecCondition=', mic_text, re.M):
+        sys.exit('speakerguardd-v2-mic.service: must not carry a speaker gate (ExecCondition=)')
     # The kernel's "Speaker Protection" lock and lease writes need CAP_SYS_ADMIN.
     if not re.search(r'^CapabilityBoundingSet=.*\bCAP_SYS_ADMIN\b', (out / 'speakerguardd-v2.service').read_text(), re.M):
         sys.exit('speakerguardd-v2.service: CapabilityBoundingSet lacks CAP_SYS_ADMIN')

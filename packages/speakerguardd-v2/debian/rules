@@ -33,6 +33,7 @@ ifeq ($(DEB_BUILD_ARCH),$(DEB_HOST_ARCH))
 endif
 	python3 -I packaging/session/test_provision.py
 	python3 -I packaging/session/test_wiring.py
+	python3 -I packaging/session/test_session.py
 	python3 -I packaging/session/test_verify.py
 endif
 
@@ -60,9 +61,9 @@ override_dh_auto_install:
 	# machine's own from the self-check's record.
 	install -Dm644 -t $(PKG)/usr/share/speakerguardd/pipewire/ packaging/pipewire/sgv2-*.conf
 	install -Dm644 -t $(PKG)/usr/share/speakerguardd/wireplumber/ packaging/wireplumber/60-sgv2-*.conf
-	for u in speakerguardd-v2.service speakerguardd-v2-provision.service speakerguardd-v2-selfcheck.service \
-	         speakerguardd-v2-switchtest.service speakerguardd-v2-seat.service speakerguardd-v2-seat.path \
-	         speakerguardd-v2-sleep.service; do \
+	for u in speakerguardd-v2.service speakerguardd-v2-provision.service speakerguardd-v2-mic.service \
+	         speakerguardd-v2-selfcheck.service speakerguardd-v2-switchtest.service \
+	         speakerguardd-v2-seat.service speakerguardd-v2-seat.path speakerguardd-v2-sleep.service; do \
 	  install -Dm644 $(UNITS)/$$u $(PKG)/usr/lib/systemd/system/$$u || exit 1; \
 	done
 	for u in speakerguardd-v2-session.service speakerguardd-v2-graph.service; do \
@@ -74,7 +75,7 @@ override_dh_auto_install:
 # test are pulled in by the supervisor's Requires=. No unit is started or
 # restarted by the maintainer scripts: a change takes effect at the next boot.
 override_dh_installsystemd:
-	dh_installsystemd --no-start speakerguardd-v2.service speakerguardd-v2-seat.path speakerguardd-v2-sleep.service
+	dh_installsystemd --no-start speakerguardd-v2.service speakerguardd-v2-mic.service speakerguardd-v2-seat.path speakerguardd-v2-sleep.service
 	dh_installsystemd --no-enable --no-start speakerguardd-v2-provision.service speakerguardd-v2-selfcheck.service \
 	  speakerguardd-v2-switchtest.service speakerguardd-v2-seat.service
 

@@ -35,7 +35,7 @@ Debian name:
   `asahi-platform-audio`) is satisfied by aurora-audio instead of pulling
   Debian's.
 - `speakerguardd-v2` depends on `python3`, `alsa-utils`, `pipewire`,
-  `pipewire-speaker-graph (>= 2)`, `systemd` and
+  `pipewire-speaker-graph (>= 3)`, `systemd` and
   `aurora-audio (>= 4.1.aurora2-1)`. Only Aurora's PipeWire provides
   `pipewire-speaker-graph` (on `libspa-0.2-modules`, which carries the
   patched ALSA and filter-graph plugins), so Debian's stock PipeWire can
@@ -110,7 +110,7 @@ package) through debhelper:
 
 | Unit | Enabled | Started by maintainer scripts |
 | --- | --- | --- |
-| speakerguardd-v2.service, speakerguardd-v2-seat.path, speakerguardd-v2-sleep.service | yes | never (`--no-start`) |
+| speakerguardd-v2.service, speakerguardd-v2-mic.service, speakerguardd-v2-seat.path, speakerguardd-v2-sleep.service | yes | never (`--no-start`) |
 | speakerguardd-v2-provision/-selfcheck/-switchtest/-seat.service | no (pulled by the supervisor's Requires=) | never |
 | user: speakerguardd-v2-graph.service, speakerguardd-v2-session.service | yes (global, WantedBy=pipewire.service) | never (compat 13 does not restart user units) |
 | aurora-speaker-upgrade.service | no: v2 is opt in (alarm-aurora's preset enables it) | never |
@@ -262,13 +262,14 @@ unmutes mixer controls is masked under systemd and never touches
 
 ### pipewire (rebuild)
 
-Aurora's 11 patches (1000-1010), written against 1.6.11, apply to Debian's
-1.6.9-2 (after Debian's CVE patch) unchanged, with no offset or fuzz; none
-needed a rebase. Between 1.6.9 and 1.6.11 the files they touch differ in a
-single cast in alsa-pcm.c, and the tests they add build from the same
-test/meson.build. `packaging.patch` adds `Provides: pipewire-speaker-graph
-(= 2)` to libspa-0.2-modules (alarm-aurora: on pipewire-audio, Arch's split
-with the SPA plugins). A cross build runs no tests.
+Aurora's 16 patches (1000-1015), written against 1.6.11, apply to Debian's
+1.6.9-2 (after Debian's CVE patch) unchanged at `--fuzz=0` (1013-1014 with
+small line offsets); none needed a rebase. Between 1.6.9 and 1.6.11 the
+files they touch differ in a single cast in alsa-pcm.c, and the tests they
+add build from the same test/meson.build. `packaging.patch` adds `Provides:
+pipewire-speaker-graph (= 3)` to libspa-0.2-modules (alarm-aurora: on
+pipewire-audio, Arch's split with the SPA plugins). A cross build runs no
+tests.
 
 ### lsp-plugins (rebuild)
 
