@@ -1,10 +1,10 @@
 {
   "source": "power-profiles-daemon",
-  "version": "0.30-2+aurora1",
+  "version": "0.30-2+aurora2",
   "kind": "rebuild",
   "debian": {"source": "power-profiles-daemon", "version": "0.30-2"},
-  "changes": "platform_profile driver: when /sys/firmware/acpi/platform_profile is missing (a device tree boot, as on Apple silicon Macs), drive the first /sys/class/platform-profile device instead (the same patch as alarm-aurora).",
+  "changes": "Keep Power Saver and Balanced on platform profile class devices without Performance. Restore the platform to Balanced when an independent CPU driver supplies Performance.",
   "cross": false,
   "alarm": ["power-profiles-daemon"],
-  "notes": "Built emulated, not cross: Debian's Build-Depends name python3 and python3-gi without :native, so a cross build root cannot install them next to dh-python. The patch applies with line offsets only; its integration test runs in the emulated build."
+  "notes": "Built emulated, not cross: Debian's Build-Depends name python3 and python3-gi without :native, so a cross build root cannot install them next to dh-python. Apply the class interface patch before the two-profile patch. Both add cases to the upstream integration suite."
 }

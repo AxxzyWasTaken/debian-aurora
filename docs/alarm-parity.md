@@ -60,7 +60,7 @@ Details and deviations: [parity/boot.md](parity/boot.md). Stage 2 composed from 
 | plymouth | plymouth | rebuild | built |
 | plymouth-theme-aurora | plymouth-theme-aurora | native | built |
 | aurora-logos | aurora-logos | native | built |
-| power-profiles-daemon | power-profiles-daemon | rebuild | built |
+| power-profiles-daemon | power-profiles-daemon | rebuild | recipe |
 | upower-aurora | upower | rebuild | built |
 
 ## Secure Enclave, Touch ID and device services
