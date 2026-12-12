@@ -5,8 +5,8 @@
  Depends: ${misc:Depends},
           ${shlibs:Depends}
 +# The SPA fixes speakerguardd-v2's speaker graph runs on (Aurora patches),
-+# as a level stock PipeWire never provides: 1 = 1006, 2 = 1007, 1008, 1010.
-+Provides: pipewire-speaker-graph (= 2)
++# as a level stock PipeWire never provides: 1 = 1006, 2 = 1007, 1008, 1010, 3 = 1015.
++Provides: pipewire-speaker-graph (= 3)
  Breaks: pipewire (<< 0.3.5)
  Replaces: pipewire (<< 0.3.5)
  Description: libraries for the PipeWire multimedia server Simple Plugin API - modules
