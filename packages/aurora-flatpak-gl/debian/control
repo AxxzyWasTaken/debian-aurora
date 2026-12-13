@@ -19,6 +19,7 @@ Package: aurora-flatpak-gl
 Architecture: arm64
 Depends:
  flatpak,
+ python3,
  libgl1-mesa-dri (= ${source:Version}),
  mesa-vulkan-drivers (= ${source:Version}),
  ${misc:Depends}
