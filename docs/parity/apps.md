@@ -10,7 +10,7 @@ Debian testing (forky) at snapshot `20261120T000000Z`.
 | docker | docker.io | rebuild | 28.5.2+dfsg4-5+aurora1 | built (emulated, nocheck) |
 | firefox | firefox | rebuild of unstable's 162.0-1 | 162.0-1+aurora1 | built (native arm64) |
 | gtk2 | gtk+2.0 | debian | 2.24.33-10 | debian |
-| aurora-system-fixes | aurora-system-fixes | native | 1.15 | built (cross) |
+| aurora-system-fixes | aurora-system-fixes | native | 1.17 | built (cross) |
 | aurora-keep-config | | n/a | | n/a |
 | aurora-omarchy-polkit | | n/a | | n/a |
 | omarchy-ane-tools | omarchy-ane-tools | upstream | 0.5.7-1 | built (emulated, with its test) |
@@ -165,9 +165,11 @@ to save emulation time; the native CI build runs the test suites.
   which Debian's triggers do; the Adwaita gtkrc defaults; removing
   gtk-update-icon-cache). No recipe.
 
-### aurora-system-fixes (native, 1.15)
+### aurora-system-fixes (native, 1.17)
 
-alarm-aurora's 1-15; a native version has no revision. Arch: all.
+Based on alarm-aurora's 1-15 (a native version has no revision), plus
+Debian-specific platform drop-ins (`60-aurora-gpu-switcheroo.hwdb` in 1.16,
+`/etc/chromium.d/90-aurora-vaapi` and `/etc/mpv/mpv.conf` in 1.17). Arch: all.
 Depends: systemd, udev, bluez (>= 5.87), ethtool, iw, procps, aurora-panel-nits,
 aurora-nvram, aurora-btsync (the last three are aurora-bless's binaries, as in
 alarm-aurora; Debian testing has bluez 5.88). Every file:
@@ -187,6 +189,9 @@ alarm-aurora; Debian testing has bluez 5.88). Every file:
 | aurora-power-defaults.service | /usr/lib/systemd/system/, plus the static `sysinit.target.wants` link | kept; `/usr/bin/sysctl` changed to `/usr/sbin/sysctl` (Debian's procps). Not started on installation and not stopped on upgrade (`dh_installsystemd --no-start --no-stop-on-upgrade`), as with pacman |
 | drkonqi-ordering.conf | /usr/lib/systemd/user/{drkonqi-coredump-cleanup.timer,drkonqi-sentry-postman.path}.d/50-aurora-ordering.conf | kept; Debian's drkonqi 6.7.4 ships both units unchanged |
 | nm-dispatcher-persist.conf | /usr/lib/systemd/system/NetworkManager-dispatcher.service.d/50-aurora-persist.conf | kept; `ExecStart=/usr/lib/nm-dispatcher` changed to `/usr/libexec/nm-dispatcher` (Debian's libexecdir) |
+| 60-aurora-gpu-switcheroo.hwdb | /usr/lib/udev/hwdb.d/ | added (1.16): Apple Silicon platform GPU names for switcheroo-control |
+| 90-aurora-vaapi | /etc/chromium.d/ | added (1.17): enables Chromium VA-API hardware encode and GL decode (`AcceleratedVideoEncoder,AcceleratedVideoDecodeLinuxGL,ChromeOSHWVBREncoding`) via `libva-v4l2-request` without clobbering an explicit `--enable-features=` or `AURORA_CHROMIUM_VAAPI=0` |
+| mpv.conf | /etc/mpv/ | added (1.17): `hwdec=auto-safe` (matching fedora-aurora; Debian's `mpv` ships no `/etc/mpv/mpv.conf`) |
 | malcontent-signal.conf | (malcontent-timerd, -timer-extension-agent, -webd) | dropped: Debian testing has malcontent 0.13.1, which has none of these units (they came with malcontent 0.14). Bring back once Debian ships 0.14 without upstream af8226a7d3c3 |
 | malcontent-webd-update-signal.conf | (malcontent-webd-update) | dropped, same reason |
 | LICENSE | debian/copyright | MIT |

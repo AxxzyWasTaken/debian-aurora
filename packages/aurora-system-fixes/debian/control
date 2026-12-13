@@ -24,4 +24,6 @@ Description: Aurora system drop-ins awaiting named upstream fixes
   - a reboot or kexec watchdog within the Apple watchdog's range;
   - PCIe ASPM substates and no realtime utilization floor;
   - ordering fixes for DrKonqi's user units, the NetworkManager dispatcher
-    and a second Btrfs swapfile.
+    and a second Btrfs swapfile;
+  - Chromium VA-API encode/decode drop-in (/etc/chromium.d/90-aurora-vaapi)
+    and safe hardware decoding default for mpv (/etc/mpv/mpv.conf).
