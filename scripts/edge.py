@@ -31,7 +31,7 @@ RECIPES = {'linux-aurora': 'linux', 'mesa': 'mesa', 'mesa-aurora-fex-guest': 'me
 REQUIRED = {
     'linux-image-aurora': 'linux-aurora', 'aurora-userpages': 'linux-aurora',
     'mesa-vulkan-drivers': 'mesa', 'libgl1-mesa-dri': 'mesa', 'libegl-mesa0': 'mesa',
-    'mesa-aurora-fex-guest': 'mesa-aurora-fex-guest',
+    'mesa-aurora-fex-guest': 'mesa-aurora-fex-guest', 'aurora-flatpak-gl': 'aurora-flatpak-gl',
 }
 KERNEL = re.compile(r'linux-image-([a-z0-9.+-]+-aurora)')
 VERSION = re.compile(r'[0-9][a-zA-Z0-9.+:~\-]*')
@@ -92,8 +92,6 @@ def write_record(directory, tag, pair, publication, source_digest, packaging_com
         expected = REQUIRED.get(name)
         if KERNEL.fullmatch(name):
             expected = 'linux-aurora'
-        if name == 'aurora-flatpak-gl':
-            expected = name
         if expected is None:
             continue
         source = values.get('Source', name).split()[0]
@@ -131,7 +129,7 @@ def package_paths(repository, packages):
     for name, package in packages.items():
         version = package['version']
         architecture = 'all' if name == 'mesa-aurora-fex-guest' else 'arm64'
-        if (name not in REQUIRED and name != 'aurora-flatpak-gl' and not KERNEL.fullmatch(name)
+        if (name not in REQUIRED and not KERNEL.fullmatch(name)
                 or not VERSION.fullmatch(version) or package['architecture'] != architecture
                 or not SHA256.fullmatch(package['sha256'])):
             raise ValueError(f'invalid Edge binary identity for {name}')
