@@ -1,1 +1,3 @@
 usr/lib/*/dri/*_drv_video.so
+usr/lib/environment.d/60-aurora-vaapi.conf
+etc/profile.d/aurora-vaapi.sh

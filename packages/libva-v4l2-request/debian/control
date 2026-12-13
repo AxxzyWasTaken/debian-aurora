@@ -26,5 +26,7 @@ Description: VA-API driver for the Apple Video Decoder and Encoder (V4L2)
  AV1 on the AVD and encode H.264 and HEVC on the AVE with it.
  .
  The driver is installed as v4l2_request and as the VA-API driver of the AGX
- render node (aurora), so libva selects it without configuration. It
- installs no firmware, browser preferences or environment overrides.
+ render node (aurora), so libva selects it without configuration. It ships
+ GST_VA_ALL_DRIVERS=1 drop-ins so GStreamer's gst-plugin-va accepts the
+ v4l2_request driver, and installs no firmware, browser preferences, or
+ LIBVA_DRIVER_NAME overrides.

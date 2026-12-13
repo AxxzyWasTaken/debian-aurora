@@ -54,6 +54,10 @@ override_dh_auto_install:
 	# Refuse a stale repository even when built with nocheck.
 	bash debian/gl/validate-repo.sh $(REPO) $(MESA_COMMIT)
 	install -D -m755 debian/gl/aurora-flatpak-gl $(PKG)/usr/lib/aurora-flatpak-gl/aurora-flatpak-gl
+	install -D -m644 debian/gl/user-gl.py $(PKG)/usr/lib/aurora-flatpak-gl/user-gl.py
+	install -D -m644 debian/gl/aurora-flatpak-gl-user.service $(PKG)/usr/lib/systemd/user/aurora-flatpak-gl-user.service
+	install -d $(PKG)/usr/lib/systemd/user/default.target.wants
+	ln -s ../aurora-flatpak-gl-user.service $(PKG)/usr/lib/systemd/user/default.target.wants/
 	install -D -m644 debian/gl/60-aurora-flatpak-gl.conf $(PKG)/usr/lib/environment.d/60-aurora-flatpak-gl.conf
 	install -D -m644 debian/gl/aurora-flatpak-gl.sh $(PKG)/etc/profile.d/aurora-flatpak-gl.sh
 	install -d $(PKG)/usr/share/aurora-flatpak-gl

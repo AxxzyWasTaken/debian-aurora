@@ -165,7 +165,7 @@ case $desktop in
       plasma-login-manager konsole dolphin plasma-nm firefox xdg-desktop-portal-kde plasma-setup plymouth
       plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
-    packages+=(mutter gnome-settings-daemon iio-sensor-proxy gnome-core gnome-shell gdm3 gnome-control-center
+    packages+=(mutter gnome-settings-daemon iio-sensor-proxy gnome-core gnome-shell gnome-extensions-app gdm3 gnome-control-center
       nautilus gnome-terminal gnome-keyring gvfs firefox xdg-desktop-portal-gnome gnome-initial-setup
       gnome-backgrounds plymouth plymouth-theme-aurora gamemode aurora-gamemode);;
 esac
@@ -173,11 +173,9 @@ esac
 # descriptions; skipping Translation-* indices matches mmdebstrap and avoids
 # snapshot.debian.org CDN truncations on Translation-en.xz.
 chroot "$mountroot" apt-get -o Acquire::Languages=none update
-# aurora-flatpak-gl cannot yet be built inside sbuild (docs/parity/graphics.md);
-# install it when the repository provides it.
-if chroot "$mountroot" apt-cache show aurora-flatpak-gl >/dev/null 2>&1; then
-  packages+=(aurora-flatpak-gl)
-fi
+# scripts/build-package prepares the extension outside sbuild. Require it
+# alongside the matching host Mesa, including on non-Edge images.
+packages+=(aurora-flatpak-gl)
 if [[ $channel == edge ]]; then
   # Install the exact binaries authenticated by the Edge receipt. A version
   # string alone can match another build from a second apt source.
@@ -215,9 +213,18 @@ mesa_version=$(chroot "$mountroot" dpkg-query -W -f '${Version}' libgl1-mesa-dri
 chroot "$mountroot" apt-cache madison libgl1-mesa-dri |
   awk -F ' [|] ' -v version="$mesa_version" -v source=" $source_distribution/main " \
     '$2 == version && index($3, source) { found = 1 } END { exit !found }'
-for package in mesa-vulkan-drivers libegl-mesa0; do
+for package in mesa-vulkan-drivers libegl-mesa0 aurora-flatpak-gl; do
   [[ $(chroot "$mountroot" dpkg-query -W -f '${Version}' "$package") == "$mesa_version" ]]
 done
+# A failed postinst can leave the package installed without its extensions.
+for branch in 25.08 26.08; do
+  chroot "$mountroot" flatpak info --system "org.freedesktop.Platform.GL.aurora/aarch64/$branch"
+done
+# Check activation too. Installed refs alone do not affect app library lookup.
+grep -Fxq 'LD_LIBRARY_PATH=/usr/lib/aarch64-linux-gnu/GL/aurora/lib/mesa:/app/lib' \
+  "$mountroot/var/lib/flatpak/overrides/global"
+grep -Fxq 'LIBGL_DRIVERS_PATH=/usr/lib/aarch64-linux-gnu/GL/aurora/lib/dri:/usr/lib/aarch64-linux-gnu/GL/lib/dri' \
+  "$mountroot/var/lib/flatpak/overrides/global"
 # The camera filter is on for every user, the keyboard backlight follows the
 # light sensor and the Wi-Fi firmware follows the installed macOS: their
 # packages enable them.

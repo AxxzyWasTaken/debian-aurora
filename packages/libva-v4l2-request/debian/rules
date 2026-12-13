@@ -24,3 +24,5 @@ override_dh_auto_install:
 	# libva loads <render node driver>_drv_video.so; Aurora kernels name the
 	# AGX render node's driver "aurora".
 	ln -s v4l2_request_drv_video.so debian/tmp$(DRIVERDIR)/aurora_drv_video.so
+	install -D -m644 debian/60-aurora-vaapi.conf debian/tmp/usr/lib/environment.d/60-aurora-vaapi.conf
+	install -D -m644 debian/aurora-vaapi.sh debian/tmp/etc/profile.d/aurora-vaapi.sh

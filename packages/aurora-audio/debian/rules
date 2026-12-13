@@ -19,7 +19,9 @@ override_dh_auto_install:
 	grep -qF 'node.description = "External Headphones"' $(SHARE)/wireplumber/wireplumber.conf.d/99-asahi.conf
 	grep -qF 'Apple[JK][0-9][0-9][0-9][a-z]?Mic,0' $(SHARE)/wireplumber/wireplumber.conf.d/99-asahi.conf
 	grep -qF 'event:get_properties () ["node.name"]' $(SHARE)/wireplumber/scripts/device/asahi-jack-switch.lua
-	! grep -qF 'event:get_subject ().properties' $(SHARE)/wireplumber/scripts/device/asahi-jack-switch.lua
+	# Verify only the node-removed hook avoids event:get_subject ().properties
+	# (the node-added target hook legitimately reads properties from its live subject).
+	! awk '/asahi-jack-switch-node-removed/,/\}:register \(\)/' $(SHARE)/wireplumber/scripts/device/asahi-jack-switch.lua | grep -qF 'event:get_subject ().properties'
 	test -s $(SHARE)/wireplumber/scripts/device/asahi-headphone-law.lua
 	test -s $(SHARE)/wireplumber/scripts/lib/asahi-headphone-utils.lua
 	test -s $(SHARE)/wireplumber/scripts/default-nodes/aurora-network-sinks.lua

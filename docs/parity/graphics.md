@@ -5,9 +5,9 @@ packages. Debian versions are testing's at snapshot 20261120T000000Z.
 
 | alarm-aurora | Debian source → binaries | Kind | Version | Status |
 | --- | --- | --- | --- | --- |
-| mesa-aurora, vulkan-aurora, opencl-rusticl-aurora, vulkan-lavapipe-aurora | mesa → libgl1-mesa-dri, libegl-mesa0, libglx-mesa0, libgbm1, libgbm-dev, mesa-libgallium, mesa-vulkan-drivers, mesa-opencl-icd, mesa-common-dev, libegl1-mesa-dev, libgl1-mesa-dev, libgles2-mesa-dev, mesa-va-drivers, mesa-vdpau-drivers | upstream (mesa-aurora pin, Debian's 26.1.6-1 packaging) | 26.3.0~devel.202612020256.d1c183b2c39-5 | candidate source prepared |
-| mesa-aurora-fex-guest | mesa-aurora-fex-guest → same (Architecture: all, x86_64 payload) | upstream (mesa-aurora-fex-guest pin) | 26.3.0~devel.202612020256.d1c183b2c39-5 | candidate source prepared, x86_64 guest only |
-| aurora-flatpak-gl | aurora-flatpak-gl → same | upstream (mesa-aurora pin, network) | 26.3.0~devel.202612020256.d1c183b2c39-5 | candidate source prepared, native Flatpak extension build pending |
+| mesa-aurora, vulkan-aurora, opencl-rusticl-aurora, vulkan-lavapipe-aurora | mesa → libgl1-mesa-dri, libegl-mesa0, libglx-mesa0, libgbm1, libgbm-dev, mesa-libgallium, mesa-vulkan-drivers, mesa-opencl-icd, mesa-common-dev, libegl1-mesa-dev, libgl1-mesa-dev, libgles2-mesa-dev, mesa-va-drivers, mesa-vdpau-drivers | upstream (mesa-aurora pin, Debian's 26.1.6-1 packaging) | 26.3.0~devel.202612070125.73256d5c5e0-3 | package build pending |
+| mesa-aurora-fex-guest | mesa-aurora-fex-guest → same (Architecture: all, x86_64 payload) | upstream (mesa-aurora-fex-guest pin) | 26.3.0~devel.202612070125.73256d5c5e0-3 | package build pending, x86_64 guest only |
+| aurora-flatpak-gl | aurora-flatpak-gl → same | upstream (mesa-aurora pin, network) | 26.3.0~devel.202612070125.73256d5c5e0-3 | native Flatpak extension build pending |
 | libva-v4l2-request-avd | libva-v4l2-request → same | upstream (libva-v4l2-request-avd pin) | 1.3+r11.gbdb86cb-1 | built (cross) |
 | avd-fw | avd-fw → same (Architecture: all) | upstream (avd-fw pin) | 0.1.aurora4-1 | built (cross); all eight images match the clang 22 hash manifest |
 | fex-emu, fex-emu-steam | fex-emu → fex-emu, fex-emu-config, fex-emu-steam | upstream (`{"git": "fex-emu", "submodules": true}`) | 2610+git202611061239.0c08727ae4c-1 | built (cross: fex-emu and fex-emu-steam; fex-emu-config is native-only) |
@@ -187,28 +187,25 @@ Deviations:
   pinned commits and hashes, as in alarm-aurora.
 - flatpak-builder runs with `--jobs` from DEB_BUILD_OPTIONS.
 
-Status: not built, for a reason outside the packaging. Three cross attempts:
-the first stopped at dependency checking (`:native` on the Multi-Arch:
-foreign bubblewrap, dbus-daemon and git); the second installed the 25.08
-runtimes from Flathub and stopped at flatpak-builder's cache, whose OSTree
-branch is named after the manifest's path, and a `~` from the version is not
-valid in a ref (the work directories are now in `/tmp/aurora-flatpak-gl`);
-the third reached the first module and stopped there:
+The Aurora Flatpak extension for Freedesktop 25.08 and 26.08 puts only
+Mesa's EGL, GLX, GBM and Gallium libraries ahead of bundled copies in
+`/app/lib`. Applications keep their other libraries and existing device
+permissions. A launcher that sets its own search path or loads a library
+by absolute path can still bypass these defaults.
 
-    bwrap: No permissions to create a new namespace, likely because the
-    kernel does not allow non-privileged user namespaces.
+Flatpak ignores system overrides for user-installed apps. At login,
+`aurora-flatpak-gl-user.service` copies the four graphics defaults into
+the user's global Flatpak overrides. These apply to both install scopes.
+Explicit user settings and unsets take precedence. The service removes
+only unchanged values it added when the user manager stops. After an
+upgrade, start a fresh login session and restart apps. To opt out of the
+user defaults, run `systemctl --user mask --now aurora-flatpak-gl-user.service`.
 
-The host allows unprivileged user namespaces (max_user_namespaces 253486,
-unprivileged_userns_clone 1); sbuild's unshare backend chroots into the
-build root, and the kernel refuses CLONE_NEWUSER to a chrooted process, so
-nothing that needs bubblewrap (flatpak-builder, `flatpak build`) can run in
-a build. alarm-aurora builds with makepkg in the build user's own namespace;
-fedora-aurora builds the repository outside rpmbuild (scripts/build-rpm runs
-build-extension.sh and hands the spec a repository tarball, Source10) and the
-spec only validates and installs it. Either the build root needs a
-pivot_root-based session, or scripts/build-package builds the repository the
-Fedora way and gives the recipe a second orig tarball
-(`aurora-flatpak-gl_<version>.orig-repo.tar.xz`) to validate and install.
+The earlier cross build failed when bubblewrap tried to create a user
+namespace inside sbuild's chroot. `scripts/build-package` now builds the
+repository outside the chroot and supplies it as a second orig tarball.
+Images and Edge records require the matching extension. The revised
+package set still needs a native build and image test.
 
 ## libva-v4l2-request
 
