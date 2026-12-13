@@ -25,17 +25,19 @@ override_dh_auto_configure:
 	python3 debian/validate-qualification.py --build-only debian/build-qualification.json $(COMMIT)
 
 override_dh_auto_build:
-	# The pin is not a release tag: label it <VERSION>-g<commit>.
-	set -e; export AURA_VERSION_TAG="$$(cat VERSION)-g$$(echo $(COMMIT) | cut -c1-8)"; \
-	$(MAKE) clean; \
-	$(AURA_MAKE); \
-	install -Dm644 build/aura.bin $(STAGE1)/aura-raw.bin; \
-	install -Dm644 build/aura.macho $(STAGE1)/aura.macho; \
-	install -Dm644 build/aura-boot.macho $(STAGE1)/aura-boot.macho; \
-	$(MAKE) clean; \
-	python3 debian/nobody-key.py > $(STAGE1)/nobody.pub; \
-	$(AURA_MAKE) SECBOOT=audit SECBOOT_FLAVOUR=secure SECBOOT_PUBKEY=$(CURDIR)/$(STAGE1)/nobody.pub; \
-	install -Dm644 build/aura.bin $(STAGE1)/aura-secure-raw.bin; \
+	# Stage 1 stays on the separately pinned aura-stage1 component; Stage 2 builds from the refreshed pin.
+	set -e; \
+	(cd aura-stage1 && \
+	  $(MAKE) clean && \
+	  $(AURA_MAKE) && \
+	  install -Dm644 build/aura.bin $(CURDIR)/$(STAGE1)/aura-raw.bin && \
+	  install -Dm644 build/aura.macho $(CURDIR)/$(STAGE1)/aura.macho && \
+	  install -Dm644 build/aura-boot.macho $(CURDIR)/$(STAGE1)/aura-boot.macho && \
+	  $(MAKE) clean && \
+	  python3 $(CURDIR)/debian/nobody-key.py > $(CURDIR)/$(STAGE1)/nobody.pub && \
+	  $(AURA_MAKE) SECBOOT=audit SECBOOT_FLAVOUR=secure SECBOOT_PUBKEY=$(CURDIR)/$(STAGE1)/nobody.pub && \
+	  install -Dm644 build/aura.bin $(CURDIR)/$(STAGE1)/aura-secure-raw.bin); \
+	export AURA_VERSION_TAG="$$(cat VERSION)-g$$(echo $(COMMIT) | cut -c1-8)"; \
 	$(MAKE) clean; \
 	$(AURA_MAKE) ESP_STAGE2=1
 
@@ -53,9 +55,9 @@ override_dh_auto_install:
 	  install -Dm644 $(STAGE1)/$$file debian/aura/usr/share/aura/stage1/$$file || exit 1; \
 	done
 	for tool in fill_stage1_config.py secboot_sign.py macho_boot_object.py; do \
-	  install -Dm644 tools/$$tool debian/aura/usr/share/aura/tools/$$tool || exit 1; \
+	  install -Dm644 aura-stage1/tools/$$tool debian/aura/usr/share/aura/tools/$$tool || exit 1; \
 	done
-	install -Dm644 tools/recovery/enroll-stage1.sh debian/aura/usr/share/aura/tools/enroll-stage1.sh
+	install -Dm644 aura-stage1/tools/recovery/enroll-stage1.sh debian/aura/usr/share/aura/tools/enroll-stage1.sh
 	install -Dm644 debian/build-qualification.json debian/aura/usr/share/doc/aura/build-qualification.json
 
 # dh_prep clears substvars written earlier, so the dependency is set here.
