@@ -9,6 +9,8 @@ UDEV := $(PKG)/usr/lib/udev
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	bash -n aurora-wake-for-network
+	sh -n 90-aurora-vaapi
+	grep -qx 'hwdec=auto-safe' mpv.conf
 	grep -qx 'ConditionFirmware=device-tree-compatible(apple,arm-platform)' aurora-power-defaults.service
 	grep -qx 'ExecStart=/usr/sbin/sysctl -q -w kernel.sched_util_clamp_min_rt_default=0' aurora-power-defaults.service
 	grep -qx 'ExecStart=/usr/libexec/nm-dispatcher --persist' nm-dispatcher-persist.conf
@@ -36,6 +38,8 @@ override_dh_auto_install:
 	set -e; for unit in drkonqi-coredump-cleanup.timer drkonqi-sentry-postman.path; do \
 	  install -Dm644 drkonqi-ordering.conf $(SYSTEMD)/user/$$unit.d/50-aurora-ordering.conf; \
 	done
+	install -Dm644 90-aurora-vaapi $(PKG)/etc/chromium.d/90-aurora-vaapi
+	install -Dm644 mpv.conf $(PKG)/etc/mpv/mpv.conf
 	install -Dm644 nm-dispatcher-persist.conf $(SYSTEMD)/system/NetworkManager-dispatcher.service.d/50-aurora-persist.conf
 
 # alarm-aurora's package neither starts the unit on installation nor stops it
