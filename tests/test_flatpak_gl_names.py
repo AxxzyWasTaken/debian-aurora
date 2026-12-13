@@ -46,6 +46,11 @@ class PayloadNames(unittest.TestCase):
         for name in ('libvulkan_lvp.so', 'libEGL_mesa.so.0', 'libGLX_mesa.so.0', 'libLLVM.so.22.1',
                      'dri/aurora_dri.so', 'dri/asahi_dri.so', 'dri/zink_dri.so', 'dri/swrast_dri.so'):
             write('lib/' + name, AARCH64)
+        (root / 'lib/mesa').mkdir()
+        for name in ('libgbm.so.1', 'libgallium-27.so'):
+            write('lib/' + name, AARCH64)
+        for name in ('libEGL_mesa.so.0', 'libGLX_mesa.so.0', 'libgbm.so.1', 'libgallium-27.so'):
+            (root / 'lib/mesa' / name).symlink_to('../' + name)
         write('lib/' + vulkan, AARCH64 + f'Aurora (git-{COMMIT[:10]}), Borealis'.encode())
         for path, library in ((f'vulkan/icd.d/{icd}', vulkan),
                               ('vulkan/icd.d/lvp_icd.aarch64.json', 'libvulkan_lvp.so'),
@@ -55,6 +60,14 @@ class PayloadNames(unittest.TestCase):
             write('vulkan/icd.d/asahi_icd.aarch64.json',
                   json.dumps({'comment': 'Masked by org.freedesktop.Platform.GL.aurora'}) + '\n')
         write(f'share/drirc.d/{defaults}', 'hk_report_honeykrisp_driver_id')
+
+    def test_priority_cannot_override_unrelated_libraries(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            self.payload(root, 'libvulkan_asahi.so', 'asahi_icd.aarch64.json', '00-hk-defaults.conf')
+            (root / 'lib/mesa/libLLVM.so.22.1').symlink_to('../libLLVM.so.22.1')
+            with self.assertRaisesRegex(ValueError, 'priority'):
+                load_validator().validate_payload(root, COMMIT)
 
     def test_old_and_new_names_validate(self):
         validator = load_validator()
@@ -109,7 +122,7 @@ class PayloadNames(unittest.TestCase):
                     f'[ExtensionOf]\nref=runtime/org.freedesktop.Platform/aarch64/{branch}\npriority=10\n')
                 (repo / f'aurora-mesa-commit.{branch}').write_text(COMMIT)
             def checkout(ref, tree):
-                shutil.copytree(repo / ref.rsplit('/', 1)[1], tree)
+                shutil.copytree(repo / ref.rsplit('/', 1)[1], tree, symlinks=True)
             with self.assertRaisesRegex(ValueError, 'disagree on the Vulkan ICD name'):
                 validator.validate(repo, COMMIT, checkout)
 
@@ -191,6 +204,20 @@ class WrapperNames(unittest.TestCase):
 
     def vk(self):
         return [line for line in self.overrides.read_text().splitlines() if line.startswith('VK_DRIVER_FILES=')]
+
+    def test_loader_priority_and_admin_override(self):
+        self.deploy('asahi_icd.aarch64.json')
+        gl = '/usr/lib/aarch64-linux-gnu/GL'
+        self.run_wrapper('enable')
+        lines = self.overrides.read_text().splitlines()
+        self.assertIn(f'LD_LIBRARY_PATH={gl}/aurora/lib/mesa:/app/lib', lines)
+        self.assertTrue(any(line.startswith(f'LIBGL_DRIVERS_PATH={gl}/aurora/lib/dri:{gl}/lib/dri')
+                            for line in lines))
+        self.overrides.write_text('[Environment]\nLD_LIBRARY_PATH=/custom\nLIBGL_DRIVERS_PATH=/custom/dri\n')
+        self.run_wrapper('enable')
+        lines = self.overrides.read_text().splitlines()
+        for key, value in [('LD_LIBRARY_PATH', '/custom'), ('LIBGL_DRIVERS_PATH', '/custom/dri')]:
+            self.assertEqual([line for line in lines if line.startswith(key + '=')], [key + '=' + value])
 
     def test_override_names_the_installed_icd(self):
         for icd in ('aurora_icd.aarch64.json', 'asahi_icd.aarch64.json'):
