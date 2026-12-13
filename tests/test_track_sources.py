@@ -125,9 +125,10 @@ class DebianRecipeAdapterTests(unittest.TestCase):
         self.assertIn('Description: Linux 7.4.0~rc1 for Apple Silicon Macs', control)
 
     def test_mesa_syncs_guest_and_flatpak_and_preserves_extra_sources(self):
-        item = self.prepare_item('mesa-aurora', version='26.3.0', upstream_version='26.3.0-devel')
+        ver = self.pins['mesa-aurora']['version']
+        item = self.prepare_item('mesa-aurora', version=ver, upstream_version=f'{ver}-devel')
         module.update_recipe(self.root, item, TODAY)
-        expected = f'26.3.0~devel.209910230220.{NEW[:11]}-1'
+        expected = f'{ver}~devel.209910230220.{NEW[:11]}-1'
         for pkg in ('mesa', 'mesa-aurora-fex-guest', 'aurora-flatpak-gl'):
             self.assertEqual(self.recipe_version(pkg), expected)
         pins = tl.load_pins(self.root)
