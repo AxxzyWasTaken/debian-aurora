@@ -22,6 +22,19 @@ class LibvaPinTests(unittest.TestCase):
             self.assertIn(FORK, text)
             self.assertNotIn('github.com/omacom/', text)
 
+    def test_avd_vaapi_driver_enables_gstreamer_va_plugin(self):
+        deb = ROOT / 'packages/libva-v4l2-request/debian'
+        conf = (deb / '60-aurora-vaapi.conf').read_text()
+        prof = (deb / 'aurora-vaapi.sh').read_text()
+        rules = (deb / 'rules').read_text()
+        install = (deb / 'libva-v4l2-request.install').read_text()
+        self.assertIn('GST_VA_ALL_DRIVERS=${GST_VA_ALL_DRIVERS:-1}', conf)
+        self.assertIn('export GST_VA_ALL_DRIVERS=1', prof)
+        self.assertIn('usr/lib/environment.d/60-aurora-vaapi.conf', rules)
+        self.assertIn('etc/profile.d/aurora-vaapi.sh', rules)
+        self.assertIn('usr/lib/environment.d/60-aurora-vaapi.conf', install)
+        self.assertIn('etc/profile.d/aurora-vaapi.sh', install)
+
 
 if __name__ == '__main__':
     unittest.main()
