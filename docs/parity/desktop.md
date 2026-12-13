@@ -16,7 +16,7 @@ ones was a cross build (`build-package --cross`) on amd64.
 | plymouth | plymouth | plymouth, plymouth-themes, plymouth-label, plymouth-x11, libplymouth5, libplymouth-dev | rebuild | 26.134.222-1+aurora1 | built (cross) |
 | plymouth-theme-aurora | plymouth-theme-aurora | plymouth-theme-aurora (all) | native | 1 | built (emulated) |
 | aurora-logos | aurora-logos | aurora-logos (all) | native | 1 | built |
-| power-profiles-daemon | power-profiles-daemon | power-profiles-daemon | rebuild | 0.30-2+aurora1 | built (emulated) |
+| power-profiles-daemon | power-profiles-daemon | power-profiles-daemon | rebuild | 0.30-2+aurora2 | recipe (emulated build pending) |
 | upower-aurora | upower | upower, libupower-glib3, libupower-glib-dev, gir1.2-upowerglib-1.0, upower-doc, upower-tests | rebuild | 1.91.5-1+aurora1 | built (cross) |
 
 ## kwin
@@ -206,11 +206,17 @@ Deviations:
 
 ## power-profiles-daemon
 
-alarm-aurora's platform-profile class-interface patch applies to Debian's 0.30
-with line offsets only. `"cross": false`: Debian's Build-Depends name
-`python3` and `python3-gi` without `:native`, so a cross build root cannot
-install them next to dh-python. Built emulated, with Debian's test suite: 129
-tests pass, including the patch's `test_platform_profile_class_device`.
+Version `0.30-2+aurora2` adds the two-profile patch after the class interface
+patch. A platform with only `low-power` and `balanced` keeps both choices.
+When a CPU driver independently offers Performance, selecting it returns
+the platform to Balanced. The patches match the ALARM, Fedora and NixOS
+candidates for [Linux #5930](https://github.com/aurora-silicon/linux/pull/5930).
+
+The emulated build and a two-profile Mac test are pending. The previous
+`+aurora1` build passed 129 tests, including `test_platform_profile_class_device`.
+Keep `"cross": false` because Debian's build dependencies include `python3`
+and `python3-gi` without `:native`. A cross build root cannot install those
+alongside dh-python.
 
 ## upower
 
