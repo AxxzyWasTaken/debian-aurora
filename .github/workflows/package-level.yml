@@ -12,7 +12,7 @@ on:
         description: JSON list of the recipes of this level, as {"name", "runner"} objects
         type: string
         required: true
-      allow-gcp:
+      allow-namespace:
         type: boolean
         default: false
       package-plan:
@@ -32,25 +32,25 @@ jobs:
       checks: read
       contents: read
     outputs:
-      gcp-allowed: ${{ steps.route.outputs.gcp-allowed }}
+      namespace-allowed: ${{ steps.route.outputs.namespace-allowed }}
       artifact-ids: ${{ steps.dependencies.outputs.artifact-ids }}
       producers: ${{ steps.dependencies.outputs.producers }}
     steps:
-      - name: Check exact GCP runner eligibility
+      - name: Check exact Namespace runner eligibility
         id: route
         env:
-          GCP_OPT_IN: ${{ vars.AURORA_DEBIAN_GCP_ARM64 }}
-          GCP_REQUESTED: ${{ inputs.allow-gcp }}
+          NAMESPACE_OPT_IN: ${{ vars.AURORA_NAMESPACE_CI }}
+          NAMESPACE_REQUESTED: ${{ inputs.allow-namespace }}
         run: |
           allowed=false
-          if [ "$GCP_REQUESTED" = true ] && [ "$GCP_OPT_IN" = on ] &&
+          if [ "$NAMESPACE_REQUESTED" = true ] && [ "$NAMESPACE_OPT_IN" = on ] &&
              [ "$GITHUB_REPOSITORY" = aurora-silicon/debian-aurora ] &&
              [ "$GITHUB_REF" = refs/heads/main ] &&
              [ "$GITHUB_WORKFLOW_REF" = aurora-silicon/debian-aurora/.github/workflows/packages.yml@refs/heads/main ] &&
              { [ "$GITHUB_EVENT_NAME" = push ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; }; then
             allowed=true
           fi
-          printf 'gcp-allowed=%s\n' "$allowed" >> "$GITHUB_OUTPUT"
+          printf 'namespace-allowed=%s\n' "$allowed" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         if: inputs.level > 0
         with:
@@ -71,12 +71,10 @@ jobs:
       id-token: write
       attestations: write
     runs-on: >-
-      ${{ fromJSON(
-      needs.gate.outputs.gcp-allowed == 'true' &&
-      matrix.package.runner == 'ubuntu-24.04-arm' &&
-      matrix.package.name == 'linux-aurora' &&
-      '{"group":"aurora-gcp-arm64","labels":"aurora-gcp-arm64"}' ||
-      (matrix.package.runner == 'ubuntu-24.04' && '"ubuntu-24.04"' || '"ubuntu-24.04-arm"')) }}
+      ${{ needs.gate.outputs.namespace-allowed == 'true' &&
+          matrix.package.runner == 'ubuntu-24.04-arm' && matrix.package.name == 'linux-aurora' &&
+          'namespace-profile-linux-arm64-8x16' ||
+          (matrix.package.runner == 'ubuntu-24.04' && 'ubuntu-24.04' || 'ubuntu-24.04-arm') }}
     # GitHub's limit for a hosted job.
     timeout-minutes: 360
     strategy:
@@ -106,26 +104,28 @@ jobs:
         if: inputs.level > 0
         env:
           PACKAGE_PRODUCERS: ${{ needs.gate.outputs.producers }}
+        run: python3 scripts/deb_provenance.py verify out/dependencies out/packages
+      - name: Identify redistributable pinned source archives
+        id: source
+        env:
+          PACKAGE: ${{ matrix.package.name }}
         run: |
-          if [[ $RUNNER_ENVIRONMENT == self-hosted ]]; then
-            # Keep the verification tools in Debian even if the Spot host
-            # has only the runner and Podman installed.
-            podman run --rm --userns=keep-id:uid=65536,gid=65536 --user 0:0 \
-              -v "$PWD:/src" -w /src -e PACKAGE_PRODUCERS -e GITHUB_REPOSITORY -e GITHUB_SHA -e GITHUB_REF \
-              docker.io/library/debian:testing bash -euo pipefail -c '
-                apt-get update -qq
-                DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends \
-                  ca-certificates curl python3 >/dev/null
-                curl -fsSL --retry 3 -o /tmp/gh.tar.gz \
-                  https://github.com/cli/cli/releases/download/v2.106.0/gh_2.106.0_linux_arm64.tar.gz
-                printf "%s  %s\n" 5e8a0c51e1a8345f36bd0b8bb88604b6a5388df16f3ab3e3b9b6d794fa223a67 /tmp/gh.tar.gz | sha256sum -c
-                tar -xzf /tmp/gh.tar.gz -C /usr/local/bin --strip-components=2 gh_2.106.0_linux_arm64/bin/gh
-                setpriv --reuid 65536 --regid 65536 --clear-groups \
-                  env HOME=/tmp python3 -B scripts/deb_provenance.py verify out/dependencies out/packages
-              '
-          else
-            python3 scripts/deb_provenance.py verify out/dependencies out/packages
-          fi
+          python3 - <<'PY' >> "$GITHUB_OUTPUT"
+          import hashlib, json, os
+          from pathlib import Path
+          recipe = json.loads((Path('packages') / os.environ['PACKAGE'] / 'recipe.json').read_text())
+          pin = recipe.get('upstream', {}).get('pin')
+          record = json.loads(Path('sources.json').read_text()).get(pin)
+          if record and all(item.get('redistribute_source', True) for item in
+                            [record, *record.get('extra_sources', {}).values()]):
+              print('key=' + hashlib.sha256(json.dumps(record, sort_keys=True).encode()).hexdigest())
+          PY
+      - name: Reuse SHA-256 checked upstream inputs
+        if: steps.source.outputs.key != ''
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: cache/sources
+          key: deb-sources-v1-${{ steps.source.outputs.key }}
       - name: Build natively in a Debian testing container
         env:
           PACKAGE: ${{ matrix.package.name }}
@@ -134,30 +134,26 @@ jobs:
           set -euo pipefail
           mkdir -p out/packages
           find out/packages -maxdepth 1 -type f ! -name '*.build' -printf '%f\n' | sort > "$RUNNER_TEMP/inputs"
-          if [[ $RUNNER_ENVIRONMENT == self-hosted ]]; then
-            bash .github/ci/build-package-on-gcp.sh "$PACKAGE" 2>&1 | tee build.log
-          else
-            # Ubuntu's AppArmor policy restricts the user namespaces used by
-            # sbuild and mmdebstrap on GitHub-hosted runners.
-            if [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
-              sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
-            fi
-            docker run --rm --privileged -v "$PWD:/src" -w /src -e PACKAGE -e CROSS -e BUILDER_UID="$(id -u)" \
-              debian:testing bash -euo pipefail -c '
-                apt-get update -qq
-                extra_pkgs=()
-                if [[ $PACKAGE == aurora-flatpak-gl ]]; then
-                  extra_pkgs=(binutils bubblewrap dbus-daemon elfutils flatpak flatpak-builder libarchive-tools ostree zstd)
-                fi
-                DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates \
-                  debian-archive-keyring dpkg-dev git mmdebstrap patch python3 sbuild uidmap xz-utils \
-                  "${extra_pkgs[@]}" >/dev/null
-                # The unshare backend runs as an ordinary user with subordinate IDs.
-                useradd --create-home --uid "$BUILDER_UID" builder
-                usermod --add-subuids 100000-165535 --add-subgids 100000-165535 builder
-                runuser -u builder -- env AURORA_BUILD_JOBS="$(nproc)" scripts/build-package $CROSS "$PACKAGE"
-              ' 2>&1 | tee build.log
+          # Ubuntu's AppArmor policy restricts the user namespaces used by
+          # sbuild and mmdebstrap on Ubuntu runners.
+          if [[ -e /proc/sys/kernel/apparmor_restrict_unprivileged_userns ]]; then
+            sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
           fi
+          docker run --rm --privileged -v "$PWD:/src" -w /src -e PACKAGE -e CROSS -e BUILDER_UID="$(id -u)" \
+            debian:testing bash -euo pipefail -c '
+              apt-get update -qq
+              extra_pkgs=()
+              if [[ $PACKAGE == aurora-flatpak-gl ]]; then
+                extra_pkgs=(binutils bubblewrap dbus-daemon elfutils flatpak flatpak-builder libarchive-tools ostree zstd)
+              fi
+              DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends ca-certificates \
+                debian-archive-keyring dpkg-dev git mmdebstrap patch python3 sbuild uidmap xz-utils \
+                "${extra_pkgs[@]}" >/dev/null
+              # The unshare backend runs as an ordinary user with subordinate IDs.
+              useradd --create-home --uid "$BUILDER_UID" builder
+              usermod --add-subuids 100000-165535 --add-subgids 100000-165535 builder
+              runuser -u builder -- env AURORA_BUILD_JOBS="$(nproc)" scripts/build-package $CROSS "$PACKAGE"
+            ' 2>&1 | tee build.log
           # Only this recipe's own results go into its artifact. Exclude sbuild's
           # timestamped *.build logs whose ISO-8601 colons actions/upload-artifact rejects.
           mkdir -p out/built

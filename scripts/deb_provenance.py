@@ -10,9 +10,7 @@ import subprocess
 
 from recipe import SOURCE, sha256
 
-GCP_LABEL = 'aurora-gcp-arm64'
-# Older main runs also built Mesa and Aura on this runner group.
-GCP_PACKAGES = {'linux-aurora', 'mesa', 'aura'}
+NAMESPACE_LABEL = 'namespace-profile-linux-arm64-8x16'
 RECEIPT_TITLE = 'Debian package provenance'
 LEVELS = ('level0', 'level1', 'level2', 'level3')
 
@@ -27,7 +25,7 @@ def _execution_identity(job):
             job.get('status'), job.get('conclusion'))
 
 
-def effective_job(jobs, run, level, package, runner, allow_gcp):
+def effective_job(jobs, run, level, package, runner, allow_namespace):
     name = f'{level} / build ({package})'
     matching = [job for job in jobs if job['name'] == name and job['run_id'] == run]
     attempt = max((job['run_attempt'] for job in matching), default=0)
@@ -39,8 +37,9 @@ def effective_job(jobs, run, level, package, runner, allow_gcp):
             environment = None
             if job['runner_group_name'] == 'GitHub Actions' and runner in labels:
                 environment = 'github-hosted'
-            elif (allow_gcp and runner == 'ubuntu-24.04-arm' and package in GCP_PACKAGES
-                  and job['runner_group_name'] == GCP_LABEL and GCP_LABEL in labels):
+            elif (allow_namespace and runner == 'ubuntu-24.04-arm' and package == 'linux-aurora'
+                  and job['runner_group_name'] == 'Default' and job.get('runner_group_id') == 1
+                  and labels == [NAMESPACE_LABEL] and (job.get('runner_name') or '').startswith('nsc-runner-')):
                 environment = 'self-hosted'
             if environment is not None:
                 # On a partial rerun GitHub copies untouched successful matrix
@@ -82,7 +81,7 @@ def resolve_artifacts(plan, before_level, repository, run):
     selected = []
     for level, recipe in recipes:
         package = recipe['name']
-        job, environment = effective_job(jobs, run, level, package, recipe['runner'], plan['allow-gcp'] == 'true')
+        job, environment = effective_job(jobs, run, level, package, recipe['runner'], plan['allow-namespace'] == 'true')
         # GitHub records this receipt on the producing check run. The Sigstore
         # certificate's run-attempt URI alone is shared by all matrix siblings.
         receipts = [annotation['message'] for page in gh_pages(
