@@ -4,6 +4,7 @@
 include /usr/share/dpkg/pkg-info.mk
 
 COMMIT := $(shell sed -n 's/^commit=//p' debian/aurora-pin)
+STAGE1_COMMIT := faaeed17ca249a81b1a377b64afef770c19c7b6b
 JOBS := $(patsubst parallel=%,%,$(filter parallel=%,$(DEB_BUILD_OPTIONS)))
 RUST := 1.99.0
 export RUSTUP_HOME := $(CURDIR)/debian/.rustup
@@ -28,6 +29,7 @@ override_dh_auto_build:
 	# Stage 1 stays on the separately pinned aura-stage1 component; Stage 2 builds from the refreshed pin.
 	set -e; \
 	(cd aura-stage1 && \
+	  export AURA_VERSION_TAG="$$(cat VERSION)-g$$(echo $(STAGE1_COMMIT) | cut -c1-8)" && \
 	  $(MAKE) clean && \
 	  $(AURA_MAKE) && \
 	  install -Dm644 build/aura.bin $(CURDIR)/$(STAGE1)/aura-raw.bin && \
