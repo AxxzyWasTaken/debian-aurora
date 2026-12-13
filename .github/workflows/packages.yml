@@ -4,7 +4,7 @@ on:
     branches: [main]
     paths: [packages/**, scripts/build-package, scripts/recipe.py, scripts/sign-repository.py, scripts/deb_provenance.py, images/base.json,
             sources.json, keys/**, .github/workflows/packages.yml, .github/workflows/package-level.yml,
-            .github/ci/build-package-on-gcp.sh, .github/ci/kernel.sbuildrc]
+            .github/ci/kernel.sbuildrc]
   workflow_dispatch:
     inputs:
       channel:
@@ -38,9 +38,13 @@ jobs:
   # their .dsc files.
   plan:
     needs: checks
-    runs-on: ubuntu-24.04
+    runs-on: >-
+      ${{ vars.AURORA_NAMESPACE_CI == 'on' && github.repository == 'aurora-silicon/debian-aurora' &&
+          ((github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')) ||
+           (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository && github.event.pull_request.user.type == 'User' && github.actor != 'dependabot[bot]')) &&
+          'namespace-profile-linux-amd64-build' || 'ubuntu-24.04' }}
     outputs:
-      allow-gcp: ${{ steps.route.outputs.allow-gcp }}
+      allow-namespace: ${{ steps.route.outputs.allow-namespace }}
       level0: ${{ steps.plan.outputs.level0 }}
       level1: ${{ steps.plan.outputs.level1 }}
       level2: ${{ steps.plan.outputs.level2 }}
@@ -49,20 +53,20 @@ jobs:
       edge-pair: ${{ steps.edge.outputs.pair }}
       linux-source-sha256: ${{ steps.linux-publication.outputs.source-sha256 }}
     steps:
-      - name: Check eligibility for the GCP runner
+      - name: Check eligibility for the Namespace runner
         id: route
         env:
-          GCP_OPT_IN: ${{ vars.AURORA_DEBIAN_GCP_ARM64 }}
+          NAMESPACE_OPT_IN: ${{ vars.AURORA_NAMESPACE_CI }}
         run: |
-          allow_gcp=false
-          if [ "$GCP_OPT_IN" = on ] &&
+          allow_namespace=false
+          if [ "$NAMESPACE_OPT_IN" = on ] &&
              [ "$GITHUB_REPOSITORY" = aurora-silicon/debian-aurora ] &&
              [ "$GITHUB_REF" = refs/heads/main ] &&
              [ "$GITHUB_WORKFLOW_REF" = aurora-silicon/debian-aurora/.github/workflows/packages.yml@refs/heads/main ] &&
              { [ "$GITHUB_EVENT_NAME" = push ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; }; then
-            allow_gcp=true
+            allow_namespace=true
           fi
-          echo "allow-gcp=$allow_gcp" >> "$GITHUB_OUTPUT"
+          echo "allow-namespace=$allow_namespace" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           fetch-depth: 0
@@ -219,7 +223,7 @@ jobs:
     with:
       level: 0
       packages: ${{ needs.plan.outputs.level0 }}
-      allow-gcp: ${{ needs.plan.outputs.allow-gcp == 'true' }}
+      allow-namespace: ${{ needs.plan.outputs.allow-namespace == 'true' }}
       package-plan: ${{ toJSON(needs.plan.outputs) }}
   level1:
     needs: [plan, level0]
@@ -229,7 +233,7 @@ jobs:
     with:
       level: 1
       packages: ${{ needs.plan.outputs.level1 }}
-      allow-gcp: ${{ needs.plan.outputs.allow-gcp == 'true' }}
+      allow-namespace: ${{ needs.plan.outputs.allow-namespace == 'true' }}
       package-plan: ${{ toJSON(needs.plan.outputs) }}
   level2:
     needs: [plan, level1]
@@ -239,7 +243,7 @@ jobs:
     with:
       level: 2
       packages: ${{ needs.plan.outputs.level2 }}
-      allow-gcp: ${{ needs.plan.outputs.allow-gcp == 'true' }}
+      allow-namespace: ${{ needs.plan.outputs.allow-namespace == 'true' }}
       package-plan: ${{ toJSON(needs.plan.outputs) }}
   level3:
     needs: [plan, level2]
@@ -249,7 +253,7 @@ jobs:
     with:
       level: 3
       packages: ${{ needs.plan.outputs.level3 }}
-      allow-gcp: ${{ needs.plan.outputs.allow-gcp == 'true' }}
+      allow-namespace: ${{ needs.plan.outputs.allow-namespace == 'true' }}
       package-plan: ${{ toJSON(needs.plan.outputs) }}
 
   # The signing key is only in the testing-signing environment, and it signs

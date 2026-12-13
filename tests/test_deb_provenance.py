@@ -28,14 +28,14 @@ def planned(name):
 
 def job(package, attempt, job_id, level=0, **overrides):
     return {'name': f'level{level} / build ({package})', 'id': job_id, 'run_id': RUN, 'run_attempt': attempt,
-            'status': 'completed', 'conclusion': 'success', 'runner_group_name': provenance.GCP_LABEL,
-            'labels': [provenance.GCP_LABEL], 'runner_id': 500 + attempt,
-            'runner_name': f'gcp-arm64-{attempt}',
+            'status': 'completed', 'conclusion': 'success', 'runner_group_name': 'GitHub Actions',
+            'labels': ['ubuntu-24.04-arm'], 'runner_id': 500 + attempt,
+            'runner_name': f'hosted-{attempt}',
             'started_at': f'2026-12-01T1{attempt}:00:00Z',
             'completed_at': f'2026-12-01T1{attempt}:05:00Z', **overrides}
 
 
-class GCPGateTests(unittest.TestCase):
+class NamespaceGateTests(unittest.TestCase):
     def test_route_is_checked_case_sensitively_before_build_scheduling(self):
         workflow = yaml.load((ROOT / '.github/workflows/package-level.yml').read_text(), Loader=yaml.BaseLoader)
         gate, build = (workflow['jobs'][name] for name in ('gate', 'build'))
@@ -43,22 +43,21 @@ class GCPGateTests(unittest.TestCase):
         self.assertEqual(build['needs'], 'gate')
         self.assertIn("matrix.package.name == 'linux-aurora'", build['runs-on'])
         self.assertNotIn('contains(', build['runs-on'])
-        for package in ('mesa', 'aura'):
-            result = subprocess.run(['bash', str(ROOT / '.github/ci/build-package-on-gcp.sh'), package])
-            self.assertEqual(result.returncode, 2)
-        self.assertIn("needs.gate.outputs.gcp-allowed == 'true'", build['runs-on'])
-        self.assertEqual(gate['outputs']['gcp-allowed'], '${{ steps.route.outputs.gcp-allowed }}')
+        self.assertIn(provenance.NAMESPACE_LABEL, build['runs-on'])
+        self.assertNotIn('aurora-gcp-arm64', build['runs-on'])
+        self.assertIn("needs.gate.outputs.namespace-allowed == 'true'", build['runs-on'])
+        self.assertEqual(gate['outputs']['namespace-allowed'], '${{ steps.route.outputs.namespace-allowed }}')
         step = next(step for step in gate['steps'] if step.get('id') == 'route')
-        self.assertEqual(step['env']['GCP_OPT_IN'], '${{ vars.AURORA_DEBIAN_GCP_ARM64 }}')
-        self.assertEqual(step['env']['GCP_REQUESTED'], '${{ inputs.allow-gcp }}')
-        valid = {'GCP_REQUESTED': 'true', 'GCP_OPT_IN': 'on', 'GITHUB_REPOSITORY': REPOSITORY, 'GITHUB_REF': REF,
+        self.assertEqual(step['env']['NAMESPACE_OPT_IN'], '${{ vars.AURORA_NAMESPACE_CI }}')
+        self.assertEqual(step['env']['NAMESPACE_REQUESTED'], '${{ inputs.allow-namespace }}')
+        valid = {'NAMESPACE_REQUESTED': 'true', 'NAMESPACE_OPT_IN': 'on', 'GITHUB_REPOSITORY': REPOSITORY, 'GITHUB_REF': REF,
                  'GITHUB_WORKFLOW_REF': f'{REPOSITORY}/.github/workflows/packages.yml@{REF}',
                  'GITHUB_EVENT_NAME': 'push'}
         cases = [({}, 'true'), ({'GITHUB_EVENT_NAME': 'workflow_dispatch'}, 'true'),
                  ({'GITHUB_REF': 'refs/heads/Main'}, 'false'),
                  ({'GITHUB_REPOSITORY': 'Aurora-Silicon/debian-aurora'}, 'false'),
                  ({'GITHUB_WORKFLOW_REF': valid['GITHUB_WORKFLOW_REF'].replace('packages.yml', 'Packages.yml')}, 'false'),
-                 ({'GCP_OPT_IN': 'On'}, 'false'), ({'GCP_REQUESTED': 'false'}, 'false'),
+                 ({'NAMESPACE_OPT_IN': 'On'}, 'false'), ({'NAMESPACE_REQUESTED': 'false'}, 'false'),
                  ({'GITHUB_EVENT_NAME': 'pull_request'}, 'false')]
         with tempfile.TemporaryDirectory() as scratch:
             output = Path(scratch) / 'output'
@@ -67,7 +66,7 @@ class GCPGateTests(unittest.TestCase):
                     output.write_text('')
                     subprocess.run(['bash', '-e', '-c', step['run']], check=True,
                                    env={**os.environ, **valid, **changes, 'GITHUB_OUTPUT': str(output)})
-                    self.assertEqual(output.read_text(), f'gcp-allowed={expected}\n')
+                    self.assertEqual(output.read_text(), f'namespace-allowed={expected}\n')
 
     def test_dependency_inputs_use_only_resolved_artifacts_and_verify_before_build(self):
         workflow = yaml.load((ROOT / '.github/workflows/package-level.yml').read_text(), Loader=yaml.BaseLoader)
@@ -100,10 +99,10 @@ class GCPGateTests(unittest.TestCase):
 
 class ArtifactSelectionTests(unittest.TestCase):
     def setUp(self):
-        self.plan = {'allow-gcp': 'true', 'level0': json.dumps([planned('aura'), planned('mesa')]),
+        self.plan = {'allow-namespace': 'true', 'level0': json.dumps([planned('aura'), planned('mesa')]),
                      'level1': json.dumps([planned('linux-aurora')]), 'level2': '[]', 'level3': '[]'}
         self.jobs = [job('aura', 2, 12), job('aura', 1, 11), job('mesa', 1, 13),
-                     job('mesa', 2, 15, runner_id=501, runner_name='gcp-arm64-1',
+                     job('mesa', 2, 15, runner_id=501, runner_name='hosted-1',
                          started_at='2026-12-01T11:00:00Z', completed_at='2026-12-01T11:05:00Z'),
                      job('linux-aurora', 2, 14, level=1)]
         self.artifacts = [self.artifact('aura', 1, 101), self.artifact('aura', 2, 102),
@@ -147,12 +146,12 @@ class ArtifactSelectionTests(unittest.TestCase):
         self.jobs = [
             job('aura', 1, 11, conclusion='failure'),
             job('aura', 2, 12),
-            job('aura', 3, 16, runner_id=502, runner_name='gcp-arm64-2',
+            job('aura', 3, 16, runner_id=502, runner_name='hosted-2',
                 started_at='2026-12-01T12:00:00Z', completed_at='2026-12-01T12:05:00Z'),
             job('mesa', 1, 13),
-            job('mesa', 2, 15, runner_id=501, runner_name='gcp-arm64-1',
+            job('mesa', 2, 15, runner_id=501, runner_name='hosted-1',
                 started_at='2026-12-01T11:00:00Z', completed_at='2026-12-01T11:05:00Z'),
-            job('mesa', 3, 17, runner_id=501, runner_name='gcp-arm64-1',
+            job('mesa', 3, 17, runner_id=501, runner_name='hosted-1',
                 started_at='2026-12-01T11:00:00Z', completed_at='2026-12-01T11:05:00Z'),
         ]
         self.receipts[16] = []
@@ -182,6 +181,18 @@ class ArtifactSelectionTests(unittest.TestCase):
         self.receipts[12] = [self.receipt(104)]
         with self.assertRaisesRegex(ValueError, 'did not identify an available'):
             self.resolve()
+
+    def test_managed_profile_is_restricted_to_the_planned_kernel(self):
+        job = self.jobs[-1]
+        job.update(runner_group_name='Default', runner_group_id=1, runner_name='nsc-runner-example',
+                   labels=[provenance.NAMESPACE_LABEL])
+        self.assertEqual(self.resolve(before=4)[-1]['runner_environment'], 'self-hosted')
+        for delta in ({'runner_group_id': 2}, {'labels': ['self-hosted']}, {'runner_name': 'other'}):
+            with self.assertRaisesRegex(ValueError, 'eligible runner'):
+                provenance.effective_job([job | delta], RUN, 'level1', 'linux-aurora', 'ubuntu-24.04-arm', True)
+        self.plan['allow-namespace'] = 'false'
+        with self.assertRaisesRegex(ValueError, 'eligible runner'):
+            self.resolve(before=4)
 
     def test_wrong_runner_group_is_rejected_and_hosted_fallback_works(self):
         self.jobs[0]['runner_group_name'] = 'other'
@@ -310,31 +321,3 @@ class RecipeMetadataTests(unittest.TestCase):
                 with self.assertRaisesRegex(OSError, 'connection lost'):
                     recipe.download('https://example.invalid/archive', 'a' * 64, cache)
             self.assertEqual(list(cache.iterdir()), [other])
-
-    def test_gcp_failure_removes_only_this_jobs_partial_directory(self):
-        with tempfile.TemporaryDirectory() as scratch:
-            root = Path(scratch)
-            other = root / 'other-job.part'
-            other.touch()
-            mocks = root / 'mocks.sh'
-            mocks.write_text('''
-mountpoint() { return 0; }
-uname() { printf 'aarch64\\n'; }
-nproc() { printf '32\\n'; }
-mkdir() { :; }
-test() { [[ $1 == -w ]] || builtin test "$@"; }
-mktemp() { command mktemp -d "$TEST_CACHE/.partial.XXXXXXXX"; }
-podman() {
-  if [[ $1 == info ]]; then printf 'true\\n'; return; fi
-  for arg; do
-    case $arg in
-      AURORA_SOURCE_DOWNLOAD_TMP=*) touch "$TEST_CACHE/${arg##*/}/download.part"; return 23 ;;
-    esac
-  done
-  return 24
-}
-''')
-            result = subprocess.run(['bash', str(ROOT / '.github/ci/build-package-on-gcp.sh'), 'linux-aurora'], cwd=root,
-                                    env={**os.environ, 'BASH_ENV': str(mocks), 'TEST_CACHE': scratch})
-            self.assertEqual(result.returncode, 23)
-            self.assertEqual(set(root.iterdir()), {other, mocks})
