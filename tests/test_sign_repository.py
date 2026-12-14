@@ -613,7 +613,7 @@ class AptClient(unittest.TestCase):
             f'Package: {package}\nVersion: {version}\nArchitecture: arm64\n'
             f'Maintainer: {origin} <noreply@example.invalid>\n'
             f'Filename: pool/main/{package}_{version}_arm64.deb\nSize: 1\n'
-            f'SHA256: {digest}\nDescription: {package}\n\n'
+            f'SHA256: {"0" * 64}\nDescription: {package}\n\n'
             for package, version in packages)
         index = stanzas.encode()
         (dists / 'main/binary-arm64/Packages').write_bytes(index)
