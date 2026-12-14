@@ -252,3 +252,9 @@ alarm-aurora's aurora-keep-config dependency is not needed on Debian.
   large ones need a `packaging.patch`.
 - KWin cannot be cross-built from Debian's packaging (above); it needs a native
   arm64 build.
+
+## Device Security
+
+The fwupd 2.1.9-1+aurora1 and gnome-control-center 1:51.1-2+aurora3
+recipes use Debian testing sources. The patches apply to the snapshot.
+The Debian package builds and an installed Debian session remain unverified.
