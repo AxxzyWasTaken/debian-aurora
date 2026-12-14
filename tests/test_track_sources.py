@@ -110,21 +110,24 @@ class DebianRecipeAdapterTests(unittest.TestCase):
     def recipe_version(self, name):
         return json.loads((self.root / 'packages' / name / 'recipe.json').read_text())['version']
 
-    def test_kernel_same_version_bumps_abi_in_recipe_rules_and_control(self):
+    def test_kernel_same_version_keeps_abi_for_in_place_apt_upgrade(self):
         old_ver = self.recipe_version('linux-aurora')
-        upstream, old_abi = module.split_deb_version(old_ver)
-        new_abi = str(int(old_abi) + 1)
+        upstream, old_rev = module.split_deb_version(old_ver)
+        new_rev = str(int(old_rev) + 1)
+        rules_before = (self.root / 'packages/linux-aurora/debian/rules').read_text()
+        abi_match = re.search(r'(?m)^ABINUM := (\d+)$', rules_before)
+        self.assertIsNotNone(abi_match)
+        abi = abi_match.group(1)
         item = self.prepare_item('kernel-aurora', version=upstream, upstream_version=upstream)
         notes = module.update_recipe(self.root, item, TODAY)
         self.assertEqual(notes, [])
-        self.assertEqual(self.recipe_version('linux-aurora'), f'{upstream}-{new_abi}')
+        self.assertEqual(self.recipe_version('linux-aurora'), f'{upstream}-{new_rev}')
         rules = (self.root / 'packages/linux-aurora/debian/rules').read_text()
-        self.assertRegex(rules, rf'(?m)^ABINUM := {new_abi}$')
+        self.assertRegex(rules, rf'(?m)^ABINUM := {abi}$')
         control = (self.root / 'packages/linux-aurora/debian/control').read_text()
-        self.assertNotIn(f'{upstream}-{old_abi}-aurora', control)
-        self.assertIn(f'Package: linux-image-{upstream}-{new_abi}-aurora', control)
-        self.assertIn(f'Package: linux-headers-{upstream}-{new_abi}-aurora', control)
-        self.assertIn(f'Depends: linux-image-{upstream}-{new_abi}-aurora', control)
+        self.assertIn(f'Package: linux-image-{upstream}-{abi}-aurora', control)
+        self.assertIn(f'Package: linux-headers-{upstream}-{abi}-aurora', control)
+        self.assertIn(f'Depends: linux-image-{upstream}-{abi}-aurora (= ${{binary:Version}})', control)
 
     def test_kernel_upstream_bump_resets_abi_and_adds_config_review_note(self):
         item = self.prepare_item('kernel-aurora', version='7.4.0-rc1', upstream_version='7.4.0-rc1')
