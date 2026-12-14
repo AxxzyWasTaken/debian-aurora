@@ -12,7 +12,7 @@ Debian testing (forky) counterparts of alarm-aurora's Secure Enclave, Touch ID a
 | aurora-fido | aurora-fido | aurora-fido | upstream | 0.2.0-2 | built |
 | aurora-touchid-rearm | aurora-touchid-rearm | aurora-touchid-rearm | upstream | 1-1 | built |
 | libfprint-aurora | libfprint | libfprint-2-2, libfprint-2-dev, gir1.2-fprint-2.0, libfprint-2-doc, libfprint-2-tests | upstream (Debian's packaging) | 1:1.94.100-1+aurora1 | built |
-| fprintd-aurora | fprintd | fprintd, libpam-fprintd, fprintd-doc | rebuild | 1.94.5-4+aurora1 | built (cross) |
+| fprintd-aurora | fprintd | fprintd, libpam-fprintd, fprintd-doc | rebuild | 1.94.5-4+aurora2 | patched source tested, arm64 pending |
 | aurora-xart | aurora-xart | aurora-xart (all) | upstream | 0.2.0-1 | built |
 | aurora-bless (+nvram, btsync, panel-nits) | aurora-bless | aurora-bless, aurora-nvram, aurora-btsync, aurora-panel-nits | upstream, network | 0.4.4.aurora5-1 | built |
 | aurora-diag | aurora-diag | aurora-diag (all) | upstream | 0.5.0-1 | built |
@@ -196,7 +196,15 @@ Start and restart behaviour:
 - **Version.** Keeps epoch 1 and sorts above Debian's 1:1.94.10-1. It also sorts above a future Debian 1:1.94.100-1.
 - **Tests.** An emulated native build passed alarm's two checks and meson test (131 OK, 0 failed; the lid-switch uinput subtests skip in the build root).
 
-### fprintd (rebuild, 1.94.5-4+aurora1)
+### fprintd (rebuild, 1.94.5-4+aurora2)
+
+Patches 0007 and 0008 carry [the ALARM daemon change and test](https://github.com/aurora-silicon/alarm-aurora/tree/8564282957d12a2b14a437c6e2db2356d5964d0e/packages/fprintd-aurora).
+The daemon reports full storage without deleting prints from another OS.
+It provides `fprintd-aurora-no-enroll-gc (= 1)` for future driver packaging.
+The current Debian driver continues to report a general error on ENOSPC.
+Changing that mapping requires a package dependency on the guarded daemon.
+The host callback test passed 32 simulated storage cases and the controls
+for other drivers. Native arm64 and Mac tests are pending for this revision.
 
 - **Patches.** Debian's 1.94.5-4 plus alarm's 0001-0005 (0001-0004 are fedora-aurora's too; 0005 is the opt-in polkit password switch, off). All apply unchanged. 0006 adds alarm's check scripts as tests/aurora/.
 - **packaging.patch:**
@@ -204,10 +212,9 @@ Start and restart behaviour:
   - `libfprint-2-dev (>= 1:1.94.100-1+aurora1~)`, so the lockout and password error codes come from Aurora's headers. alarm and Fedora define them by hand when building against stock headers.
   - fprintd `Depends: libfprint-aurora (>= 1:1.94.100-1+aurora1~)`, because fp_device_get_password_required is looked up at run time and shlibs cannot see it, and `Provides: fprintd-aurora`.
   - The test-only Build-Depends get `<!nocheck>` and python3 is `:native`. Debian's stock control cannot cross-build: python3:arm64 conflicts with meson's python3.
-  - debian/rules runs alarm's test_account_gate.py and the password-switch test before Debian's own tests in native builds.
+  - debian/rules runs alarm's test_account_gate.py, test_enroll_capacity.py and the password-switch test before Debian's own tests in native builds.
 - **Not run:** alarm's grep sanity checks. The quilt series guarantees that the patches applied.
-- Status: built in cross mode.
-- **Tests.** An emulated native build passed alarm's test_account_gate.py and the password-switch test, and Debian's test suite with the Aurora patches (588 OK, 0 failed).
+- **Earlier revision (aurora1).** Built in cross mode. An emulated native build passed alarm's test_account_gate.py and the password-switch test, and Debian's test suite with the Aurora patches (588 OK, 0 failed).
 
 ### aurora-xart (upstream, 0.2.0-1, all)
 
