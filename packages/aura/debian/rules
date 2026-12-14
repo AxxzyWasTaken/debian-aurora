@@ -25,7 +25,7 @@ override_dh_auto_configure:
 	python3 debian/validate-qualification.py --build-only debian/build-qualification.json $(COMMIT)
 
 override_dh_auto_build:
-	# The pin is not a release tag: label it <VERSION>-g<commit>.
+	# Keep the source revision in the label for archive builds.
 	set -e; export AURA_VERSION_TAG="$$(cat VERSION)-g$$(echo $(COMMIT) | cut -c1-8)"; \
 	$(MAKE) clean; \
 	$(AURA_MAKE); \
@@ -36,6 +36,7 @@ override_dh_auto_build:
 	python3 debian/nobody-key.py > $(STAGE1)/nobody.pub; \
 	$(AURA_MAKE) SECBOOT=audit SECBOOT_FLAVOUR=secure SECBOOT_PUBKEY=$(CURDIR)/$(STAGE1)/nobody.pub; \
 	install -Dm644 build/aura.bin $(STAGE1)/aura-secure-raw.bin; \
+	install -Dm644 build/aura-boot.macho $(STAGE1)/aura-secure-boot.macho; \
 	$(MAKE) clean; \
 	$(AURA_MAKE) ESP_STAGE2=1
 
@@ -49,7 +50,7 @@ override_dh_auto_install:
 	ln -s ../aurora-boot/aura.bin debian/aura/usr/lib/m1n1-neo/m1n1.bin
 	# Without the monitor, update-aura stops writing boot.bin on Mach-O Macs.
 	if [ -f debian/monitor-free ]; then install -Dm644 /dev/null debian/aura/usr/share/aura/monitor-free; fi
-	for file in aura-raw.bin aura-boot.macho aura.macho aura-secure-raw.bin; do \
+	for file in aura-raw.bin aura-boot.macho aura.macho aura-secure-raw.bin aura-secure-boot.macho; do \
 	  install -Dm644 $(STAGE1)/$$file debian/aura/usr/share/aura/stage1/$$file || exit 1; \
 	done
 	for tool in fill_stage1_config.py secboot_sign.py macho_boot_object.py; do \
