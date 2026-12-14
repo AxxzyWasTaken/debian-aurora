@@ -7,7 +7,7 @@ Debian versions are testing's at snapshot 20261120T000000Z.
 | --- | --- | --- | --- | --- |
 | aurora-audio | aurora-audio → aurora-audio | upstream | 4.1.aurora2-1 | built (cross) |
 | speakerguardd | speakerguardd → speakerguardd | upstream (network) | 0.1.12-1 | built (cross) |
-| speakerguardd-v2 | speakerguardd-v2 → speakerguardd-v2 | upstream (network) | 1.0.0~alpha.2-1 | built (cross) |
+| speakerguardd-v2 | speakerguardd-v2 → speakerguardd-v2 | upstream (network) | 1.0.0~alpha.2-10 | source package checked, arm64 pending |
 | aurora-speaker-upgrade | aurora-speaker-upgrade → aurora-speaker-upgrade | upstream | 0.1-1 | built (cross) |
 | speakersafetyd | rust-speakersafetyd → speakersafetyd | rebuild of 3.0.0-1 (not cross) | 3.0.0-1+aurora1 | built (emulated; its tests, including 0002 and 0003, pass) |
 | speakersafetyd-aurora-profiles | speakersafetyd-aurora-profiles → same | native | 1.2 | built (cross) |
@@ -207,6 +207,13 @@ lists `alsa-lib` as a dependency; the binary does not link it (the crate
 uses only libc), so `${shlibs:Depends}` (libc6, libgcc-s1) is all it needs.
 
 ### speakerguardd-v2 (upstream, network)
+
+Revision 10 uses [4091f399](https://github.com/aurora-silicon/speakerguardd/commit/4091f39967aeee35115cf9789942ddb4c08acec9).
+The source package was built and unpacked offline. The system and user
+units were generated from the packaged source. On amd64, 944 Rust tests
+passed with one ignored in an offline release build with LTO disabled.
+The Debian container ran 455 session tests with one skip and no failures.
+An arm64 package build and a hardware check are pending.
 
 The four shipped crates built with `cargo --locked` and Debian's toolchain,
 the session helpers, gate.json, parity.json, the reference graphs, the sgv2
