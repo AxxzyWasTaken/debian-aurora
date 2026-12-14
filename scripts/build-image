@@ -165,7 +165,7 @@ case $desktop in
       plasma-login-manager konsole dolphin plasma-nm firefox xdg-desktop-portal-kde plasma-setup plymouth
       plymouth-theme-aurora gamemode aurora-gamemode sddm-);;
   gnome) recommends=--install-recommends
-    packages+=(mutter gnome-settings-daemon iio-sensor-proxy gnome-core gnome-shell gnome-extensions-app gdm3 gnome-control-center
+    packages+=(mutter gnome-settings-daemon iio-sensor-proxy gnome-core gnome-shell gnome-extensions-app gdm3 gnome-control-center fwupd
       nautilus gnome-terminal gnome-keyring gvfs firefox xdg-desktop-portal-gnome gnome-initial-setup
       gnome-backgrounds plymouth plymouth-theme-aurora gamemode aurora-gamemode);;
 esac

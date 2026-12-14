@@ -1,0 +1,13 @@
+{
+  "source": "fwupd",
+  "version": "2.1.9-1+aurora1",
+  "kind": "rebuild",
+  "debian": {
+    "source": "fwupd",
+    "version": "2.1.9-1"
+  },
+  "changes": "Expose Linux and Apple Silicon security attributes on arm64 without assigning a numeric rating.",
+  "alarm": [
+    "fwupd"
+  ]
+}
