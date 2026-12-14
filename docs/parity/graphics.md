@@ -183,8 +183,12 @@ Deviations:
   libgl1-mesa-dri and mesa-vulkan-drivers of exactly that version, as
   alarm-aurora's depends on mesa-aurora and vulkan-aurora. The other
   manifest sources (SPIRV-Headers, SPIRV-Tools, the translator,
-  llvm-project's libclc, PyYAML) are fetched by flatpak-builder at their
-  pinned commits and hashes, as in alarm-aurora.
+  llvm-project's libclc, PyYAML and wayland-protocols) are fetched by
+  flatpak-builder at their pinned commits and hashes. Mesa 27 needs
+  wayland-protocols 1.50. The 25.08 SDK has 1.48, so both branches build
+  the protocol files before Mesa and exclude them from the extension.
+  The protocol archive passed its SHA-256 check and a host Meson install
+  exposed version 1.50 through pkg-config. An arm64 build is pending.
 - flatpak-builder runs with `--jobs` from DEB_BUILD_OPTIONS.
 
 The Aurora Flatpak extension for Freedesktop 25.08 and 26.08 puts only

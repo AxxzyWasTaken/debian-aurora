@@ -10,6 +10,7 @@ override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
 	bash -n aurora-wake-for-network
 	sh -n 90-aurora-vaapi
+	sh -n debian/aurora-system-fixes.postinst
 	grep -qx 'hwdec=auto-safe' mpv.conf
 	grep -qx 'ConditionFirmware=device-tree-compatible(apple,arm-platform)' aurora-power-defaults.service
 	grep -qx 'ExecStart=/usr/sbin/sysctl -q -w kernel.sched_util_clamp_min_rt_default=0' aurora-power-defaults.service
