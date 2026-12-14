@@ -255,6 +255,12 @@ alarm-aurora's aurora-keep-config dependency is not needed on Debian.
 
 ## Device Security
 
-The fwupd 2.1.9-1+aurora1 and gnome-control-center 1:51.1-2+aurora3
-recipes use Debian testing sources. The patches apply to the snapshot.
-The Debian package builds and an installed Debian session remain unverified.
+The fwupd 2.1.9-1+aurora2 and gnome-control-center 1:51.1-2+aurora4
+recipes use Debian testing sources. Both source packages were prepared
+and extracted with dpkg-source. All 24 changed fwupd files and six
+Settings files matched the corresponding patched upstream sources.
+
+The local Debian build container lacks mmdebstrap and disallows the
+user namespaces required by sbuild. Debian binary builds and an
+installed Debian session remain unverified. Temporary Fedora builds
+with these checks returned 18 distinct IDs on J616s and K114s.
