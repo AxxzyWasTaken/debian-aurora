@@ -37,6 +37,22 @@ def vk_line(icd, *, masked=True):
     return f'VK_DRIVER_FILES={GL}/vulkan/icd.d/{icd}:{GL}/vulkan/icd.d/lvp_icd.aarch64.json'
 
 
+class BuildDependencies(unittest.TestCase):
+    def test_flatpak_gl_supplies_wayland_protocols_before_mesa(self):
+        manifest = (GL_DIR / 'org.freedesktop.Platform.GL.aurora.yml.in').read_text()
+        before, mesa = manifest.split('  - name: mesa\n')
+        self.assertIn('-Dplatforms=x11,wayland', mesa)
+        self.assertIn('/GL/aurora/share/pkgconfig', before)
+        modules = before.split('  - name: ')[1:]
+        matches = [m for m in modules if m.startswith('wayland-protocols\n')]
+        self.assertEqual(len(matches), 1)
+        protocols = matches[0]
+        self.assertIn('-Dtests=false', protocols)
+        self.assertIn('wayland-protocols-1.50.tar.xz', protocols)
+        self.assertRegex(protocols, r'sha256: [0-9a-f]{64}\n')
+        self.assertIn("cleanup: ['*']", protocols)
+
+
 class PayloadNames(unittest.TestCase):
     def payload(self, root, vulkan, icd, defaults):
         def write(name, data):
