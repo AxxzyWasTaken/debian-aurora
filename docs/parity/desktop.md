@@ -17,7 +17,7 @@ ones was a cross build (`build-package --cross`) on amd64.
 | plymouth-theme-aurora | plymouth-theme-aurora | plymouth-theme-aurora (all) | native | 1 | built (emulated) |
 | aurora-logos | aurora-logos | aurora-logos (all) | native | 1 | built |
 | power-profiles-daemon | power-profiles-daemon | power-profiles-daemon | rebuild | 0.30-2+aurora2 | recipe (emulated build pending) |
-| upower-aurora | upower | upower, libupower-glib3, libupower-glib-dev, gir1.2-upowerglib-1.0, upower-doc, upower-tests | rebuild | 1.91.5-1+aurora1 | built (cross) |
+| upower-aurora | upower | upower, libupower-glib3, libupower-glib-dev, gir1.2-upowerglib-1.0, upower-doc, upower-tests | rebuild | 1.91.5-1+aurora2 | built (cross) |
 
 ## kwin
 
@@ -243,6 +243,14 @@ migration unit with upowerd on package configure; its
 Not carried: alarm-aurora's `check()` that greps the registered macsmc tests;
 Debian does not run upower's tests at build time (they need the system bus).
 alarm-aurora's aurora-keep-config dependency is not needed on Debian.
+
+`1.91.5-1+aurora2` disables `idevice` (`-Didevice=disabled`, dropping
+`libimobiledevice-dev` from `Build-Depends`) so `upower` no longer links
+`libplist-2.0-4` (removed from live Debian testing by the `libplist` 2.8
+transition to `libplist-2.0-12`, which is absent from the pinned
+`20261120T000000Z` image snapshot). The same arm64 binary installs cleanly on
+both the pinned image snapshot and live testing; iPhone/iPad battery reporting
+can be restored when `images/base.json` moves past the `libplist` transition.
 
 ## Build notes
 
