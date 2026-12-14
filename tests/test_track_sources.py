@@ -31,6 +31,19 @@ def make_archive(path, root_dir, files):
             tar.addfile(info, io.BytesIO(data))
 
 
+class PairedSourceTests(unittest.TestCase):
+    def test_aura_update_preserves_identical_stage1_source(self):
+        source = {'commit': 'a' * 40, 'sha256': 'b' * 64}
+        nested = {'extra_sources': {'aura-stage1': source}}
+        for pair in ({**source, **nested}, {**nested, **source}):
+            text = json.dumps({'aura': pair}, indent=2) + '\n'
+            pins = json.loads(text)
+            pins['aura'].update(commit='c' * 40, sha256='d' * 64)
+            updated = module.tl.edit_pins_text(text, pins)
+            self.assertEqual(updated, json.dumps(pins, indent=2) + '\n')
+            self.assertEqual(json.loads(updated)['aura']['extra_sources']['aura-stage1'], source)
+
+
 class DebianTrackerConfigTests(unittest.TestCase):
     def test_tracking_json_matches_sources_and_recipes(self):
         tracking = tl.load_tracking(ROOT)
