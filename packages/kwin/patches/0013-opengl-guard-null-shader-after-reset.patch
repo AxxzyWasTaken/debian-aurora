@@ -6,6 +6,7 @@ crashed before it could recover. Drop the frame instead.
 From fedora-aurora#1212 by DjDeveloperr, adapted to KWin 6.7.4.
 
 ---
+
 diff --git a/src/backends/drm/drm_egl_layer_surface.cpp b/src/backends/drm/drm_egl_layer_surface.cpp
 index 79ec660..0e1c414 100644
 --- a/src/backends/drm/drm_egl_layer_surface.cpp
@@ -49,6 +50,20 @@ index 79ec660..0e1c414 100644
          // this transform is absolute colorimetric, whitepoint adjustment is done in compositing already
          if (m_surface->iccShader) {
              m_surface->iccShader->setUniforms(m_surface->iccProfile, m_surface->blendingColor,
+diff --git a/src/effect/offscreeneffect.cpp b/src/effect/offscreeneffect.cpp
+index c7ee1ac..0365023 100644
+--- a/src/effect/offscreeneffect.cpp
++++ b/src/effect/offscreeneffect.cpp
+@@ -173,6 +173,9 @@ void OffscreenData::paint(const RenderTarget &renderTarget, const RenderViewport
+         return;
+     }
+     GLShader *shader = m_shader ? m_shader : ShaderManager::instance()->shader(ShaderTrait::MapTexture | ShaderTrait::Modulate | ShaderTrait::AdjustSaturation | ShaderTrait::TransformColorspace);
++    if (!shader) {
++        return;
++    }
+     ShaderBinder binder(shader);
+ 
+     const double scale = viewport.scale();
 diff --git a/src/multigpuswapchain.cpp b/src/multigpuswapchain.cpp
 index e9e9131..d9a8ee4 100644
 --- a/src/multigpuswapchain.cpp
@@ -107,6 +122,20 @@ index 27a06da..2824d87 100644
          binder.shader()->setUniform(GLShader::Mat4Uniform::ModelViewProjectionMatrix, mat);
  
          texture->render(sourceViewport.mapToRenderTargetTexture(source), Region::infinite(), destination.size(), 1);
+diff --git a/src/opengl/glshadermanager.cpp b/src/opengl/glshadermanager.cpp
+index f1482e9..3fd96d2 100644
+--- a/src/opengl/glshadermanager.cpp
++++ b/src/opengl/glshadermanager.cpp
+@@ -153,6 +153,9 @@ bool ShaderManager::isShaderBound() const
+ GLShader *ShaderManager::pushShader(ShaderTraits traits)
+ {
+     GLShader *shader = this->shader(traits);
++    if (!shader) {
++        return nullptr;
++    }
+     pushShader(shader);
+     return shader;
+ }
 diff --git a/src/opengl/glshadermanager.h b/src/opengl/glshadermanager.h
 index 2b9dcea..d4cdb2a 100644
 --- a/src/opengl/glshadermanager.h
@@ -133,3 +162,27 @@ index 2b9dcea..d4cdb2a 100644
  }
  
  inline GLShader *ShaderBinder::shader()
+diff --git a/src/scene/itemrenderer_opengl.cpp b/src/scene/itemrenderer_opengl.cpp
+index d9ba3a7..ce7a29f 100644
+--- a/src/scene/itemrenderer_opengl.cpp
++++ b/src/scene/itemrenderer_opengl.cpp
+@@ -463,6 +463,9 @@ void ItemRendererOpenGL::renderItem(const RenderTarget &renderTarget, const Rend
+                 ShaderManager::instance()->popShader();
+             }
+             shader = ShaderManager::instance()->pushShader(traits);
++            if (!shader) {
++                continue;
++            }
+             if (traits & ShaderTrait::AdjustSaturation) {
+                 const auto toXYZ = renderTarget.colorDescription()->containerColorimetry().toXYZ();
+                 shader->setUniform(GLShader::FloatUniform::Saturation, data.saturation());
+@@ -525,6 +528,9 @@ void ItemRendererOpenGL::renderItem(const RenderTarget &renderTarget, const Rend
+             }
+             lastTraits = ShaderTrait::Border;
+             shader = ShaderManager::instance()->pushShader(lastTraits);
++            if (!shader) {
++                continue;
++            }
+             shader->setUniform(GLShader::Mat4Uniform::ModelViewProjectionMatrix, renderContext.projectionMatrix * renderNode.transformMatrix);
+ 
+             const RectF box = renderNode.layerDebugBox->scaled(viewport.scale()).adjusted(10, 10, -10, -10);
