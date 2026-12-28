@@ -22,6 +22,7 @@ ones was a cross build (`build-package --cross`) on amd64.
 | power-profiles-daemon | power-profiles-daemon | power-profiles-daemon | rebuild | 0.30-2+b1+aurora1 | recipe (emulated build pending) |
 | upower-aurora | upower | upower, libupower-glib3, libupower-glib-dev, gir1.2-upowerglib-1.0, upower-doc, upower-tests | rebuild | 1.91.6-1+aurora3 | rebuilt against 20261221T143900Z (idevice/libplist-2.0-12 enabled) |
 | wlroots0.20 | wlroots | libwlroots-0.20, libwlroots-0.20-dev, libwlroots-0.20-examples | rebuild | 0.20.2-1+aurora1 | built (cross) |
+| - | seatd | seatd, libseat1, libseat-dev | rebuild | 0.9.3-2+aurora1 | built (cross), verified on J313 |
 
 ## kwin
 
@@ -394,3 +395,16 @@ as on `apple-dcp`). Without this fix, the first commit after turning a
 display off and back on in Sway/wlroots compositors fails and leaves the
 screen dark. Drop this rebuild once Debian testing ships `wlroots`
 `0.20.3` or later.
+
+## seatd
+
+Rebuilds Debian testing's `seatd` `0.9.3-2` with a `libseat` logind
+backend fix that disables the seat on `PauseDevice("force")` and
+subscribes to `ResumeDevice` to re-enable it. Without this fix, a rapid
+VT bounce back to the active graphical session (such as Debian's
+default `~/.bash_logout` running `clear_console -q` when an idle
+background TTY login shell times out) causes `systemd-logind` to revoke
+all evdev fds via `PauseDevice("force")` and then resume the session
+via `ResumeDevice` without ever toggling the `Active` property, leaving
+Sway/wlroots compositors without keyboard or trackpad input while DRM
+output keeps running. Drop once upstream `seatd` ships this fix.
