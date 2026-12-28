@@ -247,7 +247,7 @@ for other drivers. Native arm64 and Mac tests are pending for this revision.
 ### aurora-kbd-light (upstream, 0.1.0-6)
 
 - The arm64 cross build compiled and ran the display-light checks with the target compiler. A clean installation and upgrades from the signed Testing package `0.1.0-5` passed in a container.
-- Debian uses upstream's `install-core` target. It retains the unlock helper and omits the mkinitcpio hook and configuration. On upgrade, dpkg saves an edited `/etc/mkinitcpio.conf.d/95-aurora-kbd-light.conf` as `.dpkg-bak` and removes an unmodified copy.
+- Debian uses upstream's `install-core` and `install-dracut` targets, shipping the `95aurora-kbd-light` dracut module and unlock helper (rebuilding the initramfs via Debian's `update-initramfs` trigger) while omitting the mkinitcpio hook and configuration. On upgrade, dpkg saves an edited `/etc/mkinitcpio.conf.d/95-aurora-kbd-light.conf` as `.dpkg-bak` and removes an unmodified copy.
 - At `919b003d`, eight synthetic input cases passed on two Arm Macs. They covered key presses and releases, touch, mouse buttons, pointer movement, sync events and the lid switch.
 
 - alarm's udev rule is installed as /usr/lib/udev/rules.d/90-aurora-kbd-light.rules.
