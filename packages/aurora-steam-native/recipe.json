@@ -1,11 +1,11 @@
 {
   "source": "aurora-steam-native",
-  "version": "1:0+git202612202008.048670c2edc-1",
+  "version": "1:0+git202612281621.4cdbcf763c3-1",
   "kind": "upstream",
   "upstream": {
     "pin": "aurora-steam-native"
   },
-  "changes": "Restore execute permissions on shader replay and driver query helpers in existing Steam installations (048670c2edc).",
+  "changes": "Bump aurora-steam-native to 4cdbcf763c35 (#83/#92/#98 aurora-cpu-topology 10-core Cyberpunk, #85 Wayland default, #97 GE-Proton11-9 Wine lock patches).",
   "alarm": [
     "aurora-steam-native",
     "steam"
