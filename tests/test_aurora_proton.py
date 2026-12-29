@@ -389,6 +389,15 @@ class AuroraSteamNativeWiringTests(unittest.TestCase):
         play_in = (STEAM_DIR / 'debian/aurora-play.in').read_text()
         self.assertIn('source "$lib/proton-env"', play_in)
 
+    def test_steam_native_disables_ten_core_topology_until_gamemode_ships(self):
+        series = (STEAM_DIR / 'debian/patches/series').read_text().splitlines()
+        self.assertIn('disable-ten-core-topology.patch', series)
+        patch = (STEAM_DIR / 'debian/patches/disable-ten-core-topology.patch').read_text()
+        self.assertIn('-SHARED_CPUS = 10', patch)
+        self.assertIn('self.check("6:0,1,2,3,4,5", M5_MAX)', patch)
+        rules = (STEAM_DIR / 'debian/rules').read_text()
+        self.assertIn('tests/test-cpu-topology.py', rules)
+
 
 if __name__ == '__main__':
     unittest.main()
