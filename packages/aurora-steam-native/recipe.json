@@ -1,11 +1,11 @@
 {
   "source": "aurora-steam-native",
-  "version": "1:0+git202612281621.4cdbcf763c3-1",
+  "version": "1:0+git202612290830.4d4e948f911-1",
   "kind": "upstream",
   "upstream": {
     "pin": "aurora-steam-native"
   },
-  "changes": "Bump aurora-steam-native to 4cdbcf763c35 (#83/#92/#98 aurora-cpu-topology 10-core Cyberpunk, #85 Wayland default, #97 GE-Proton11-9 Wine lock patches).",
+  "changes": "Bump aurora-steam-native to 4d4e948f9119 (#83/#92/#98 aurora-cpu-topology 10-core Cyberpunk, #97 GE-Proton11-9 Wine lock patches, #99 vkd3d sibling affinity patch carried, #102 keep Proton on X11 by default with PROTON_ENABLE_WAYLAND unset).",
   "alarm": [
     "aurora-steam-native",
     "steam"

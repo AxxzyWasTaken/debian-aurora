@@ -18,16 +18,15 @@ back off on Linux ARM64 while internal wait yields retain their original
 behavior. The PE patches add EL0 counter reads,
 GE-Proton11-9 fast wakeups and unwind caching. GE already uses the same
 `0xcd0` exception frame on ARM64EC and x64. The manifest records the patch
-order, the source commit for the backoff patch and both replacement hashes.
-The other eight patches and the GE-Proton11-9 ABI verifier come from
-`44e93652cd06`. The newer Steam Native tree no longer includes the
-GE-specific fast-wake patch or verifier.
+order, the unified `aurora-steam-native` commit (`4d4e948f9119`, including the
+three `#97` GE-Proton11-9 Wine lock patches and the GE-Proton11-9 ABI verifier)
+and all replacement hashes (including `wineserver`).
 
 The build checks that both ARM64X and ARM64EC views retain CHPE metadata
 and GE's exports, adding only `__wine_qpc_arm64_info`. It rejects imports,
 delay imports and new import thunks in `ntdll.dll`.
 
-DXVK is built from `aurora-silicon/dxvk` (`fb4a2e5c86a5`), which includes
+DXVK is built from `aurora-silicon/dxvk` (`530c4915029d`), which includes
 Aurora's Borealis optimizations (direct swapchain present, D3D11 event-query
 routing and `GetData` flush, explicit WAR barriers and TBDR render-pass
 load/store elision, storage allocation fixes) and GE's Wine-Wayland swapchain
