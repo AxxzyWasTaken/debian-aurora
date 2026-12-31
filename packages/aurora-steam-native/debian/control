@@ -24,6 +24,7 @@ Depends:
  libibus-1.0-5,
  libopenal1,
  lsof,
+ mesa-aurora-fex-guest,
  python3,
  util-linux,
  ${misc:Depends},
@@ -34,7 +35,6 @@ Recommends:
  gir1.2-gtk-4.0,
  libnotify-bin,
  mangohud,
- mesa-aurora-fex-guest,
  mesa-vulkan-drivers,
  python3-gi
 Description: Valve's native ARM64 Steam client in a 4 KiB page process tree
