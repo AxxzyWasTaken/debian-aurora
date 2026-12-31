@@ -312,9 +312,11 @@ and `/usr/bin/aurora-play` source `/usr/lib/aurora-steam-native/proton-env`
 to take a shared use-lease and prepare `aurora-proton` when installed.
 The template's hint for a kernel without 4 KiB pages names Debian's
 update-grub. Dependencies mapped to Debian: aurora-userpages, fex-emu,
-libgtk2.0-0t64, libibus-1.0-5, libopenal1, lsof, python3, util-linux;
+libgtk2.0-0t64, libibus-1.0-5, libopenal1, lsof, mesa-aurora-fex-guest,
+python3 and util-linux. The guest driver is required so upgrades install it
+even if an earlier recommendation went unmet.
 Recommends aurora-proton, gir1.2-adw-1, gir1.2-gtk-4.0, libnotify-bin,
-mangohud, mesa-aurora-fex-guest, mesa-vulkan-drivers, python3-gi. steam
+mangohud, mesa-vulkan-drivers, python3-gi. steam
 depends on aurora-gamemode, python3 and systemd and conflicts with Debian's
 steam-installer and steam-launcher (same /usr/share/applications/steam.desktop;
 they are x86 only). Epoch 1, as alarm-aurora's: steam-devices declares
