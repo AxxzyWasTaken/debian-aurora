@@ -329,10 +329,14 @@ python3, python3-gi and util-linux. The runtime gaming stack and Aurora Play's
 GTK4/Adwaita bindings are required so fresh installs and upgrades install them
 even when recommendations are not installed.
 Recommends libnotify-bin, mangohud. steam
-depends on aurora-gamemode, python3 and systemd and conflicts with Debian's
-steam-installer and steam-launcher (same /usr/share/applications/steam.desktop;
-they are x86 only). Epoch 1, as alarm-aurora's: steam-devices declares
-relations on `steam (<< 1.0.0.51-1~)`, which an unversioned 0+git would match.
+depends on aurora-gamemode, python3, steam-devices (in Debian testing main,
+MIT-licensed `60-steam-input.rules` and `60-steam-vr.rules`) and systemd, and
+conflicts with Debian's steam-installer and steam-launcher (same
+`/usr/share/applications/steam.desktop`; they are x86 only). Epoch 1, as
+alarm-aurora's: steam-devices declares relations on `steam (<< 1.0.0.51-1~)`,
+which an unversioned 0+git would match. `debian/steam.postinst` reloads udev,
+loads `uinput`, and triggers `uinput` on configure so Steam Input virtual
+gamepads work without a reboot.
 Build checks validate the generated launchers (`bash -n`, no placeholders left),
 the `.desktop` files, all five upstream tests (`test-steam-native4k-launch-env.py`,
 `test-offline-installer.py`, `test-aurora-play-settings.py`,

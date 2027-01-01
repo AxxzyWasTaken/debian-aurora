@@ -32,6 +32,7 @@ override_dh_auto_build:
 
 override_dh_auto_test:
 ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	sh -n debian/steam.postinst
 	$(MAKE) -C remote-play check
 	$(MAKE) -C shader-cache check
 	desktop-file-validate debian/steam.desktop share/applications/org.aurorasilicon.Play.desktop
